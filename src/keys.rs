@@ -140,9 +140,11 @@ pub fn grade_dnssec_alg(alg: u8) -> Graded {
         8 => ("RSASHA256", Grade::Interim),
         10 => ("RSASHA512", Grade::Interim),
         13 => ("ECDSAP256SHA256", Grade::Weak),
-        14 => ("ECDSAP384SHA384", Grade::Strong),
+        // Capped at interim: a post-quantum DNSSEC algorithm (18) now exists.
+        14 => ("ECDSAP384SHA384", Grade::Interim),
         15 => ("ED25519", Grade::Weak),
         16 => ("ED448", Grade::Interim),
+        18 => ("MLDSA44", Grade::Strong),
         _ => return (format!("DNSSEC algorithm {alg}"), Grade::Weak),
     };
     (format!("DNSSEC {alg} {name}"), g)
@@ -221,9 +223,10 @@ mod tests {
         assert_eq!(grade_dnssec_alg(5).1, Grade::Weak);
         assert_eq!(grade_dnssec_alg(8).1, Grade::Interim);
         assert_eq!(grade_dnssec_alg(13).1, Grade::Weak);
-        assert_eq!(grade_dnssec_alg(14).1, Grade::Strong);
+        assert_eq!(grade_dnssec_alg(14).1, Grade::Interim);
         assert_eq!(grade_dnssec_alg(15).1, Grade::Weak);
         assert_eq!(grade_dnssec_alg(16).1, Grade::Interim);
+        assert_eq!(grade_dnssec_alg(18), ("DNSSEC 18 MLDSA44".into(), Grade::Strong));
         assert_eq!(grade_dnssec_alg(99), ("DNSSEC algorithm 99".into(), Grade::Weak));
     }
 

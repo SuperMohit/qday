@@ -197,6 +197,8 @@ pub fn fix(r: &ScanRecord) -> &'static str {
         "Update OpenSSH and enable mlkem768x25519-sha256."
     } else if is_true(r.x25519_open) || is_true(r.p256_open) {
         "Remove the X25519- and P-256-only groups once clients support hybrid."
+    } else if r.kind == Kind::Dnssec && matches!(r.key_grade, Some(Grade::Weak) | Some(Grade::Interim)) {
+        "No harvest-now risk: DNSSEC only signs. Move to algorithm 18 (ML-DSA-44) and retire the classical keys once your DNS provider signs with it; until then prefer algorithm 14 (P-384) with automated key rollovers."
     } else if matches!(r.key_grade, Some(Grade::Weak) | Some(Grade::Interim)) {
         "Re-key to RSA 3072+ or P-384 now; plan ML-DSA."
     } else if status(r) == Status::Green {
@@ -401,6 +403,19 @@ mod tests {
         assert_eq!(fix(&r), "None.");
         r.key_grade = None;
         assert_eq!(status(&r), Status::Unknown);
+    }
+
+    #[test]
+    fn dnssec_fix_is_specific() {
+        let mut r = ScanRecord::new("dnssec:example.com", Kind::Dnssec, None);
+        r.reachable = true;
+        for g in [Grade::Weak, Grade::Interim] {
+            r.key_grade = Some(g);
+            assert!(fix(&r).starts_with("No harvest-now risk"));
+        }
+        r.key_grade = Some(Grade::Strong);
+        assert_eq!(status(&r), Status::Green);
+        assert_eq!(fix(&r), "None.");
     }
 
     #[test]

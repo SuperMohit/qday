@@ -4,6 +4,14 @@ One Rust CLI that inventories where you rely on public-key cryptography (TLS, Po
 
 Every subcommand reads and writes plain files. Exit codes: 0 for success, 1 for an error, 2 when `--fail-on` matches.
 
+## Sample dashboard
+
+`qday report` writes one static HTML page. These screenshots come from a local staging lab with fake data: an edge proxy, an origin server, PostgreSQL, an SSH bastion, a JWKS endpoint, two public DNSSEC and DKIM records, and a small app repo with weak settings. The right-hand image is the same lab after enabling X25519MLKEM768 on the origin and re-keying it to P-384.
+
+| Before: 50% hybrid, origin red | After the fix: 75% hybrid, origin green |
+|---|---|
+| [![qday dashboard before the fix](docs/report-before.png)](docs/report-before.png) | [![qday dashboard after the fix](docs/report-after.png)](docs/report-after.png) |
+
 ## Build and test
 
 ```sh
@@ -91,7 +99,7 @@ Risk: 🔥 harvest-now (traffic or ciphertext recorded today can be read later) 
 | 🔴 | SSH host and user keys | `ssh` | IETF drafts only (`ssh-mldsa44-ed25519@openssh.com`); no OpenSSH release ships them | ⏳ | Wait |
 | 🟡 | JWT/JWKS | `jwks`, `code` | RFC 9964 (May 2026) registers ML-DSA-44/65/87 for JOSE; library support is thin | ⏳ | Plan ML-DSA; check your JWT libraries |
 | 🔴 | DKIM | `dkim` | Drafts only: DKIM2 draft-08 (`mldsa44`) and an individual DKIM1 draft | ⏳ | Wait; DKIM keys are easy to rotate |
-| 🟡 | DNSSEC | `dnssec` | IANA assigned algorithm 18 (ML-DSA-44); Cloudflare 1.1.1.1 validates it since September 2026; spec is still a draft and the root isn't signed with it | ⏳ | Wait for signer support |
+| 🟡 | DNSSEC | `dnssec` | IANA assigned algorithm 18 (ML-DSA-44); Cloudflare 1.1.1.1 validates it since September 2026; spec is still a draft and the root isn't signed with it. qday grades algorithm 18 green and caps classical algorithms at amber | ⏳ | Wait for signer support |
 
 ### Why SOPS secrets in Git history can't be migrated
 
