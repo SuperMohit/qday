@@ -1,0 +1,10 @@
+# Fixture endpoint list (acceptance test 2). Expected statuses in expected.txt.
+localhost:8443                      #tag=tls-classic
+localhost:8444                      #tag=tls-hybrid
+other.name@127.0.0.1:8444           #tag=sni
+postgres://localhost:5416           #tag=pg16
+postgres://localhost:5418           #tag=pg18
+mysql://localhost:3307              #tag=mysql
+smtp://localhost:2525               #tag=smtp
+ssh://localhost:2222                #tag=ssh
+jwks:https://localhost:8445/jwks.json #tag=jwks

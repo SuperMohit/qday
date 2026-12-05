@@ -1,0 +1,8 @@
+/target
+/data/*
+!/data/endpoints.example.txt
+/web
+/fixtures/certs
+*.pcap
+*.pcapng
+keys.log

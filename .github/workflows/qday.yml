@@ -1,0 +1,67 @@
+# Nightly qday run. Fails on new reds compared with the previous successful run.
+# Runs on a self-hosted runner that can reach internal endpoints. It has no
+# pull_request trigger, so pull requests from forks never run it.
+name: qday
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: qday
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: [self-hosted, qday]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Scan endpoints
+        run: ./target/release/qday scan --endpoints data/endpoints.txt --out data/results.json
+
+      - name: Scan code
+        run: ./target/release/qday code --repos . --out data/code.json
+
+      - name: Dashboard and CBOM
+        run: |
+          ./target/release/qday report --in data/results.json data/code.json --out web/index.html
+          ./target/release/qday cbom --in data/results.json data/code.json --out data/cbom.json
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qday-results
+          path: |
+            data/results.json
+            data/code.json
+            data/cbom.json
+            web/index.html
+          if-no-files-found: warn
+
+      - name: Fetch previous results
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prev=$(gh run list --workflow qday.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$prev" ]; then
+            gh run download "$prev" --name qday-results --dir prev || echo "no previous artifact"
+          fi
+
+      - name: Burn-down (fails on new reds)
+        run: |
+          if [ -f prev/data/results.json ]; then
+            ./target/release/qday diff --old prev/data/results.json --new data/results.json --fail-on new-red
+          else
+            echo "No previous run; first baseline."
+          fi

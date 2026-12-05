@@ -1,0 +1,74 @@
+# qday test fixtures on localhost. Run fixtures/make-certs.sh first.
+# Expected statuses: see fixtures/expected.txt.
+name: qday-fixtures
+
+x-nginx: &nginx
+  build: ./nginx
+  image: qday-fixture-nginx
+  restart: unless-stopped
+
+services:
+  tls-classic:
+    <<: *nginx
+    ports: ["8443:8443"]
+    volumes:
+      - ./certs:/certs:ro
+      - ./nginx/tls-classic.conf:/etc/nginx/nginx.conf:ro
+
+  tls-hybrid:
+    <<: *nginx
+    ports: ["8444:8444"]
+    volumes:
+      - ./certs:/certs:ro
+      - ./nginx/tls-hybrid.conf:/etc/nginx/nginx.conf:ro
+
+  jwks:
+    <<: *nginx
+    ports: ["8445:8445"]
+    volumes:
+      - ./certs:/certs:ro
+      - ./nginx/jwks.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/jwks.json:/srv/jwks.json:ro
+
+  pg16:
+    image: postgres:16-trixie
+    environment: { POSTGRES_PASSWORD: qday-fixture }
+    ports: ["5416:5432"]
+    volumes: ["./certs:/certs:ro"]
+    entrypoint: ["bash", "-c"]
+    command:
+      - >-
+        install -o postgres -g postgres -m 600 /certs/p256.key /etc/pg.key &&
+        install -o postgres -g postgres -m 644 /certs/p256.crt /etc/pg.crt &&
+        exec docker-entrypoint.sh postgres -c ssl=on
+        -c ssl_cert_file=/etc/pg.crt -c ssl_key_file=/etc/pg.key
+
+  pg18:
+    image: postgres:18-trixie
+    environment: { POSTGRES_PASSWORD: qday-fixture }
+    ports: ["5418:5432"]
+    volumes: ["./certs:/certs:ro"]
+    entrypoint: ["bash", "-c"]
+    command:
+      - >-
+        install -o postgres -g postgres -m 600 /certs/p384.key /etc/pg.key &&
+        install -o postgres -g postgres -m 644 /certs/p384.crt /etc/pg.crt &&
+        exec docker-entrypoint.sh postgres -c ssl=on
+        -c ssl_cert_file=/etc/pg.crt -c ssl_key_file=/etc/pg.key
+        -c ssl_groups=X25519MLKEM768:X25519
+
+  mysql:
+    image: mysql:8.4
+    environment: { MYSQL_ROOT_PASSWORD: qday-fixture }
+    ports: ["3307:3306"]  # 3306 is often taken by a local MySQL
+
+  smtp:
+    build: ./smtp
+    image: qday-fixture-smtp
+    ports: ["2525:25"]
+    volumes: ["./certs:/certs:ro"]
+
+  ssh:
+    build: ./ssh
+    image: qday-fixture-ssh
+    ports: ["2222:22"]

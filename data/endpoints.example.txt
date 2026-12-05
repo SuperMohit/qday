@@ -1,0 +1,12 @@
+# One target per line. Blank lines and # comments are skipped.
+# A trailing #tag=<name> labels the row (origin, edge, vendor, ...).
+#
+# api.example.com                          TLS on 443
+# api.example.com@10.0.0.5:443 #tag=origin  connect to the IP, send the name as SNI
+# postgres://db.internal:5432
+# mysql://mysql.internal:3306
+# smtp://mx.example.com:25
+# ssh://bastion.example.com:22
+# jwks:https://id.example.com/.well-known/jwks.json
+# dnssec:example.com
+# dkim:selector1._domainkey.example.com

@@ -1,0 +1,9 @@
+localhost:8443 red
+localhost:8444 green
+other.name@127.0.0.1:8444 green
+postgres://localhost:5416 red
+postgres://localhost:5418 amber
+mysql://localhost:3307 red
+smtp://localhost:2525 red
+ssh://localhost:2222 amber
+jwks:https://localhost:8445/jwks.json red
