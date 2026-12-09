@@ -91,9 +91,14 @@ pub fn record_from(target: &Target, kx: &KexInit) -> ScanRecord {
     let mut rec = ScanRecord::new(target.display(), Kind::Ssh, target.tag.clone());
     rec.reachable = true;
     let has = |names: &[&str]| kx.kex.iter().any(|k| names.contains(&k.as_str()));
-    let mlkem = has(&["mlkem768x25519-sha256"]);
-    let sntrup = has(&["sntrup761x25519-sha512", "sntrup761x25519-sha512@openssh.com"]);
+    // ML-KEM hybrids from draft-ietf-sshm-mlkem-hybrid-kex; OpenSSH ships the first.
+    const MLKEM: &[&str] = &["mlkem768x25519-sha256", "mlkem768nistp256-sha256", "mlkem1024nistp384-sha384"];
+    const SNTRUP: &[&str] = &["sntrup761x25519-sha512", "sntrup761x25519-sha512@openssh.com"];
+    let mlkem = has(MLKEM);
+    let sntrup = has(SNTRUP);
     rec.hybrid = Some(mlkem || sntrup);
+    rec.hybrid_groups =
+        kx.kex.iter().filter(|k| MLKEM.contains(&k.as_str()) || SNTRUP.contains(&k.as_str())).cloned().collect();
     rec.x25519_open = Some(has(&["curve25519-sha256", "curve25519-sha256@libssh.org"]));
     rec.p256_open = Some(has(&["ecdh-sha2-nistp256"]));
     rec.pq_intolerant = Some(false);
@@ -195,6 +200,8 @@ mod tests {
         assert_eq!(rec.key_grade, Some(Grade::Weak));
         assert_eq!(rec.keys.last().map(String::as_str), Some("PQ non-NIST"));
         assert_eq!(rec.default_group.as_deref(), Some("mlkem768x25519-sha256"));
+        assert_eq!(rec.hybrid_groups[0], "mlkem768x25519-sha256");
+        assert!(rec.hybrid_groups.iter().any(|g| g.starts_with("sntrup761x25519-sha512")));
         assert_eq!(rec.status, Status::Amber);
     }
 
@@ -204,6 +211,18 @@ mod tests {
         let rec = record_from(&target(), &kx);
         assert_eq!(rec.status, Status::Red);
         assert!(rec.fix.starts_with("Update OpenSSH"));
+    }
+
+    #[test]
+    fn sntrup_only_is_not_listed_as_mlkem() {
+        // OpenSSH 9.x: post-quantum, but no ML-KEM.
+        let kx = KexInit {
+            kex: vec!["sntrup761x25519-sha512@openssh.com".into(), "curve25519-sha256".into()],
+            host_keys: vec!["ssh-ed25519".into()],
+        };
+        let rec = record_from(&target(), &kx);
+        assert_eq!(rec.hybrid, Some(true));
+        assert_eq!(rec.hybrid_groups, vec!["sntrup761x25519-sha512@openssh.com".to_string()]);
     }
 
     #[test]
