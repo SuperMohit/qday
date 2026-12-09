@@ -127,4 +127,12 @@ short line
         assert!(tally("".as_bytes(), 0, 1).is_err());
         assert_eq!(gb(2_500_000_000), "2.50");
     }
+
+    #[test]
+    fn pure_mlkem_is_not_classical() {
+        // nginx's $ssl_curve prints OpenSSL's name for a pure ML-KEM group.
+        let l = tally("1.2.3.4 GET /a 200 400 MLKEM768\n".as_bytes(), 6, 5).unwrap();
+        assert_eq!((l.hybrid, l.other), (400, 0));
+        assert_eq!(l.per_group["MLKEM768"], 400);
+    }
 }

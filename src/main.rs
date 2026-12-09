@@ -12,6 +12,7 @@ mod keys;
 mod ledger;
 mod model;
 mod preamble;
+mod ready;
 mod report;
 mod send;
 mod ssh;
@@ -39,7 +40,18 @@ struct Cli {
 
 #[derive(Clone, Copy, ValueEnum)]
 enum FailOnScan {
+    /// Any red record.
     Red,
+    /// Any reachable key-exchange target that still completes a handshake without ML-KEM
+    /// (no hybrid group, or X25519 or P-256 alone still accepted). Use it to check that
+    /// hybrid is enforced.
+    ClassicalOpen,
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum FailOnReady {
+    /// Any session whose client offered no hybrid group.
+    WouldBlock,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -99,6 +111,13 @@ enum Cmd {
     Coverage {
         #[arg(long)]
         pcap: PathBuf,
+    },
+    /// Which clients a server would block if it required hybrid key exchange.
+    Ready {
+        #[arg(long)]
+        pcap: PathBuf,
+        #[arg(long, value_enum)]
+        fail_on: Option<FailOnReady>,
     },
     /// Bytes already sent over classical key exchange, from an access log.
     Ledger {
@@ -176,7 +195,17 @@ fn run(cmd: Cmd) -> Result<bool> {
             let records = scan_all(&targets, Duration::from_secs(timeout_secs), jobs);
             write_json(&out, &records)?;
             print_summary(&records);
-            let matched = matches!(fail_on, Some(FailOnScan::Red)) && records.iter().any(|r| r.status == Status::Red);
+            let matched = match fail_on {
+                None => false,
+                Some(FailOnScan::Red) => records.iter().any(|r| r.status == Status::Red),
+                Some(FailOnScan::ClassicalOpen) => {
+                    let open: Vec<&ScanRecord> = records.iter().filter(|r| model::accepts_classical(r)).collect();
+                    for r in &open {
+                        eprintln!("  classical key exchange still accepted: {}", r.target);
+                    }
+                    !open.is_empty()
+                }
+            };
             Ok(!matched)
         }
         Cmd::K8s { out, timeout_secs } => {
@@ -195,6 +224,10 @@ fn run(cmd: Cmd) -> Result<bool> {
         Cmd::Send { url, timeout_secs } => send::run(&url, Duration::from_secs(timeout_secs)).map(|_| true),
         Cmd::Decrypt { pcap, keylog, broken } => capture::decrypt(&pcap, &keylog, &broken).map(|_| true),
         Cmd::Coverage { pcap } => capture::coverage(&pcap).map(|_| true),
+        Cmd::Ready { pcap, fail_on } => {
+            let none_blocked = ready::run(&pcap)?;
+            Ok(none_blocked || fail_on.is_none())
+        }
         Cmd::Ledger { access_log, group_field, bytes_field } => {
             ledger::run(&access_log, group_field, bytes_field).map(|_| true)
         }

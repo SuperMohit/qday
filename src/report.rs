@@ -64,6 +64,14 @@ fn yn(v: Option<bool>) -> &'static str {
     }
 }
 
+/// The Hybrid cell: yes/no, with the post-quantum groups when the scan named them.
+fn hybrid_cell(r: &ScanRecord) -> String {
+    match (r.hybrid, r.hybrid_groups.is_empty()) {
+        (Some(true), false) => format!("yes<div class=\"keys\">{}</div>", esc(&r.hybrid_groups.join(", "))),
+        _ => yn(r.hybrid).to_string(),
+    }
+}
+
 /// Cell class for a yes/no where `good` is the safe answer.
 fn yn_class(v: Option<bool>, good: bool) -> &'static str {
     match v {
@@ -199,7 +207,7 @@ pub fn render(inputs: &Inputs) -> String {
             r.status.as_str(),
             r.status.as_str(),
             yn_class(r.hybrid, true),
-            yn(r.hybrid),
+            hybrid_cell(r),
             yn_class(r.x25519_open, false),
             yn(r.x25519_open),
             yn_class(r.p256_open, false),

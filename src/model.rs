@@ -98,6 +98,11 @@ pub struct ScanRecord {
     pub reachable: bool,
     pub tls13: Option<bool>,
     pub hybrid: Option<bool>,
+    /// The post-quantum key exchange the target agreed to. TLS: the group the hybrid
+    /// probe negotiated. SSH: every ML-KEM or sntrup method the server offers.
+    /// Empty in scan files written before this field existed.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hybrid_groups: Vec<String>,
     pub x25519_open: Option<bool>,
     pub p256_open: Option<bool>,
     pub pq_intolerant: Option<bool>,
@@ -119,6 +124,7 @@ impl ScanRecord {
             reachable: false,
             tls13: None,
             hybrid: None,
+            hybrid_groups: Vec::new(),
             x25519_open: None,
             p256_open: None,
             pq_intolerant: None,
@@ -151,6 +157,13 @@ pub struct CodeFinding {
 
 fn is_true(v: Option<bool>) -> bool {
     v == Some(true)
+}
+
+/// A reachable key-exchange target that still completes a handshake without ML-KEM:
+/// it has no hybrid group, or it accepts a client that offers only X25519 or only P-256.
+/// Green targets never match; amber ones match only when a classical group is open.
+pub fn accepts_classical(r: &ScanRecord) -> bool {
+    r.reachable && r.kind.has_kx() && (!is_true(r.hybrid) || is_true(r.x25519_open) || is_true(r.p256_open))
 }
 
 pub fn status(r: &ScanRecord) -> Status {
@@ -226,7 +239,8 @@ pub enum GroupClass {
     Classical,
     /// P-384, P-521: classical, but outside the default broken set.
     Interim,
-    /// ML-KEM hybrids.
+    /// Groups with ML-KEM: the hybrids, and pure ML-KEM (MLKEM512/768/1024).
+    /// Every check that says "hybrid" means "has ML-KEM".
     Hybrid,
     Unknown,
 }
@@ -240,6 +254,9 @@ pub const GROUPS: &[(u16, &str, GroupClass, Option<&str>)] = &[
     (4587, "SecP256r1MLKEM768", GroupClass::Hybrid, None),
     (4588, "X25519MLKEM768", GroupClass::Hybrid, None),
     (4589, "SecP384r1MLKEM1024", GroupClass::Hybrid, None),
+    (0x0200, "MLKEM512", GroupClass::Hybrid, None),
+    (0x0201, "MLKEM768", GroupClass::Hybrid, None),
+    (0x0202, "MLKEM1024", GroupClass::Hybrid, None),
 ];
 
 pub fn group_name(code: u16) -> String {
@@ -281,6 +298,9 @@ pub fn parse_group(s: &str) -> Option<u16> {
         "secp256r1mlkem768" => 4587,
         "x25519mlkem768" => 4588,
         "secp384r1mlkem1024" => 4589,
+        "mlkem512" => 0x0200,
+        "mlkem768" => 0x0201,
+        "mlkem1024" => 0x0202,
         _ => return None,
     })
 }
@@ -304,6 +324,15 @@ mod tests {
         assert_eq!(group_class(23), GroupClass::Classical);
         assert_eq!(group_class(24), GroupClass::Interim);
         assert_eq!(group_class(4589), GroupClass::Hybrid);
+        // Pure ML-KEM, as OpenSSL and tshark write it.
+        assert_eq!(parse_group("MLKEM768"), Some(0x0201));
+        assert_eq!(parse_group("mlkem1024"), Some(0x0202));
+        assert_eq!(parse_group("0x0200"), Some(0x0200));
+        assert_eq!(parse_group("513"), Some(0x0201));
+        assert_eq!(group_name(0x0201), "MLKEM768");
+        for c in [0x0200, 0x0201, 0x0202] {
+            assert_eq!(group_class(c), GroupClass::Hybrid);
+        }
     }
 
     fn kx(kind: Kind) -> ScanRecord {
@@ -361,6 +390,25 @@ mod tests {
         r.pq_intolerant = Some(true);
         assert_eq!(status(&r), Status::Red);
         assert!(fix(&r).starts_with("Urgent"));
+    }
+
+    #[test]
+    fn accepts_classical_gate() {
+        let mut r = kx(Kind::Tls);
+        assert!(!accepts_classical(&r), "hybrid only");
+        r.x25519_open = Some(true);
+        assert!(accepts_classical(&r));
+        r.x25519_open = Some(false);
+        r.p256_open = Some(true);
+        assert!(accepts_classical(&r));
+        r.p256_open = Some(false);
+        r.hybrid = Some(false);
+        assert!(accepts_classical(&r));
+        r.reachable = false;
+        assert!(!accepts_classical(&r), "unreachable is not evidence either way");
+        let mut j = kx(Kind::Jwks);
+        j.hybrid = None;
+        assert!(!accepts_classical(&j), "no key exchange");
     }
 
     #[test]

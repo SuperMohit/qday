@@ -61,7 +61,14 @@ fn record_component(i: usize, r: &ScanRecord) -> Value {
     let mut groups: Vec<String> = Vec::new();
     let crypto = if r.kind.has_kx() {
         if r.hybrid == Some(true) {
-            groups.push(if r.kind == Kind::Ssh { "mlkem768x25519-sha256".into() } else { "X25519MLKEM768".into() });
+            if !r.hybrid_groups.is_empty() {
+                groups.extend(r.hybrid_groups.iter().cloned());
+            } else if r.kind.tls_based() {
+                // A scan file from before hybrid_groups: its probe offered X25519MLKEM768 alone.
+                groups.push("X25519MLKEM768".into());
+            } else {
+                groups.push("unnamed hybrid (rescan to name it)".into());
+            }
         }
         if r.x25519_open == Some(true) {
             groups.push("X25519".into());
@@ -187,6 +194,40 @@ mod tests {
         let s = serial("x", 1);
         let re = regex::Regex::new(r"^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$").unwrap();
         assert!(re.is_match(&s), "{s}");
+    }
+
+    fn offered(c: &serde_json::Value) -> Vec<String> {
+        c["properties"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|p| p["name"] == "qday:offered_group")
+            .map(|p| p["value"].as_str().unwrap().to_string())
+            .collect()
+    }
+
+    #[test]
+    fn offered_groups_name_the_real_pq_group() {
+        let kx = |kind: Kind, groups: &[&str]| {
+            let mut r = ScanRecord::new("t", kind, None);
+            r.reachable = true;
+            r.hybrid = Some(true);
+            r.x25519_open = Some(true);
+            r.hybrid_groups = groups.iter().map(|g| g.to_string()).collect();
+            r.finish()
+        };
+        let records = vec![
+            kx(Kind::Tls, &["MLKEM768"]),
+            kx(Kind::Tls, &[]),
+            kx(Kind::Ssh, &["sntrup761x25519-sha512@openssh.com"]),
+            kx(Kind::Ssh, &[]),
+        ];
+        let doc = build(&Inputs { records, findings: vec![] });
+        let c = doc["components"].as_array().unwrap();
+        assert_eq!(offered(&c[0]), ["MLKEM768", "X25519"]);
+        assert_eq!(offered(&c[1]), ["X25519MLKEM768", "X25519"], "old scan file: the probe offered X25519MLKEM768 alone");
+        assert_eq!(offered(&c[2]), ["sntrup761x25519-sha512@openssh.com", "X25519"], "no ML-KEM claimed for sntrup");
+        assert_eq!(offered(&c[3])[0], "unnamed hybrid (rescan to name it)");
     }
 
     #[test]

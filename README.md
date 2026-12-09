@@ -57,7 +57,7 @@ tests/validate-cbom.sh data/cbom.json
 ## Commands
 
 ```sh
-qday scan --endpoints data/endpoints.txt --out data/results.json [--fail-on red] [--jobs 8]
+qday scan --endpoints data/endpoints.txt --out data/results.json [--fail-on red|classical-open] [--jobs 8]
 qday k8s --out data/k8s.json
 qday code --repos ../svc-a ../svc-b [--history] --out data/code.json
 qday report --in data/*.json --out web/index.html
@@ -69,12 +69,24 @@ sudo tcpdump -i lo0 -w data/before.pcap port 8443        # terminal 1 (use -i an
 SSLKEYLOGFILE=data/keys.log qday send --url https://localhost:8443/demo
 qday decrypt --pcap data/before.pcap --keylog data/keys.log [--broken x25519,p256,p384]
 qday coverage --pcap data/merged.pcap                    # mergecap -w data/merged.pcap data/*.pcap
+qday ready --pcap data/merged.pcap [--fail-on would-block]
 
 qday ledger --access-log access.log --group-field 9 --bytes-field 10
 qday forge --staging --key staging-p256.pem --claims '{"sub":"admin"}' [--url https://staging-api/...]
 ```
 
 See [data/endpoints.example.txt](data/endpoints.example.txt) for the endpoint-list format.
+
+### Requiring hybrid key exchange
+
+Enabling X25519MLKEM768 protects the clients that offer it. Clients that offer only X25519 or P-256 stay classical until the server refuses them, either in its own config or with a runtime block such as Shirudo's `tls-pqc-kex` upatch. Requiring hybrid removes key exchanges and adds none, so check who would break first:
+
+1. `qday ready --pcap traffic.pcap` reads the ClientHellos and sorts each server's sessions by what the client offered: **hybrid** (already negotiated), **server fix** (the client offered hybrid and the server chose classical; enabling hybrid fixes it and blocks no one), **would block** (the client offered no hybrid group and the server answered with a classical one), and **refused** (the client offered no hybrid group and got no ServerHello: the server already turns it away, or the capture missed the reply). It lists the would-block and refused clients by address with the groups they offered. `--fail-on would-block` exits 2 if any session would be blocked; refused sessions don't count, because requiring hybrid changes nothing for them. Only clients that appear in the capture are counted, so capture over a full business cycle.
+2. Once a server requires hybrid, `qday scan --fail-on classical-open` checks that it does: it exits 2 while any reachable key-exchange target has no hybrid group, or still completes a handshake with X25519 alone or P-256 alone. `--fail-on red` does not catch a server that offers hybrid but still accepts classical clients; those are amber.
+
+Certificates and signatures are a separate migration; neither check looks at them.
+
+"Hybrid" in qday means the key exchange includes ML-KEM. The scan's hybrid probe offers X25519MLKEM768, SecP256r1MLKEM768, MLKEM768 and MLKEM1024, and records the group the server chose in `hybrid_groups`. For SSH, `hybrid_groups` lists every ML-KEM or sntrup761 method the server offers. The CBOM and the report show these names. rustls can't offer SecP384r1MLKEM1024 or MLKEM512, so a server that accepts only those scans as not hybrid. `ready`, `coverage`, `decrypt` and `ledger` read all six ML-KEM groups from captures and logs.
 
 ## Post-quantum status by area (December 2026)
 

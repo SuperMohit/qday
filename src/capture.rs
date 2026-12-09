@@ -17,7 +17,7 @@ pub const DECRYPT_BANNER: &str =
 /// Separates repeated occurrences of a field (header lines can hold commas).
 const AGG: &str = "\u{1f}";
 
-fn tshark(args: &[&str]) -> Result<String> {
+pub(crate) fn tshark(args: &[&str]) -> Result<String> {
     let out = match Command::new("tshark").args(args).output() {
         Ok(o) => o,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
@@ -277,6 +277,7 @@ mod tests {
         assert_eq!(verdict(&Group::Code(4588), &d), Verdict::Protected);
         assert_eq!(verdict(&Group::Code(4587), &d), Verdict::Protected);
         assert_eq!(verdict(&Group::Code(4589), &d), Verdict::Protected);
+        assert_eq!(verdict(&Group::Code(0x0201), &d), Verdict::Protected);
         assert_eq!(verdict(&Group::Code(30), &d), Verdict::Unknown);
         assert_eq!(verdict(&Group::Raw("weird".into()), &d), Verdict::Unknown);
         let p384 = b(&["x25519", "p256", "p384"]);

@@ -61,6 +61,14 @@ impl ServerCertVerifier for ScanOnlyVerifier {
 pub const TLS13_ONLY: &[&SupportedProtocolVersion] = &[&rustls::version::TLS13];
 pub const TLS13_AND_12: &[&SupportedProtocolVersion] = &[&rustls::version::TLS13, &rustls::version::TLS12];
 
+/// The hybrid probe's groups: every ML-KEM group rustls can offer, X25519MLKEM768 first.
+/// A server that prefers another answers with a HelloRetryRequest. rustls has no
+/// SecP384r1MLKEM1024 or MLKEM512, so a server offering only those scans as not hybrid.
+pub fn mlkem_groups() -> Vec<&'static dyn SupportedKxGroup> {
+    use aws_lc_rs::kx_group::*;
+    vec![X25519MLKEM768, SECP256R1MLKEM768, MLKEM768, MLKEM1024]
+}
+
 /// The default probe's groups, hybrid first.
 pub fn default_groups() -> Vec<&'static dyn SupportedKxGroup> {
     use aws_lc_rs::kx_group::*;
@@ -97,7 +105,7 @@ impl Probe {
     pub fn config(self) -> Result<ClientConfig> {
         use aws_lc_rs::kx_group::*;
         match self {
-            Probe::Hybrid => probe_config(vec![X25519MLKEM768], TLS13_ONLY),
+            Probe::Hybrid => probe_config(mlkem_groups(), TLS13_ONLY),
             Probe::X25519 => probe_config(vec![X25519], TLS13_AND_12),
             Probe::P256 => probe_config(vec![SECP256R1], TLS13_AND_12),
             Probe::Tls13 => probe_config(default_groups(), TLS13_ONLY),
@@ -206,9 +214,14 @@ fn fill_record(rec: &mut ScanRecord, results: &[(Probe, Result<Handshake, ProbeE
 
     rec.reachable = true;
     rec.hybrid = Some(ok(Probe::Hybrid));
+    if let Some(Ok(h)) = get(Probe::Hybrid) {
+        rec.hybrid_groups.extend(h.group.clone());
+    }
     rec.x25519_open = Some(ok(Probe::X25519));
     rec.p256_open = Some(ok(Probe::P256));
-    rec.tls13 = Some(ok(Probe::Tls13));
+    // The hybrid probe is TLS 1.3 only too. It matters for a server with no group the Tls13
+    // probe offers (MLKEM768 or SecP256r1MLKEM768 alone).
+    rec.tls13 = Some(ok(Probe::Tls13) || ok(Probe::Hybrid));
     let default_ok = ok(Probe::Default);
     rec.pq_intolerant = Some(!default_ok && (ok(Probe::X25519) || ok(Probe::P256)));
 
@@ -374,9 +387,40 @@ mod tests {
         fill_record(&mut rec, &results);
         let rec = rec.finish();
         assert_eq!(rec.hybrid, Some(false));
+        assert!(rec.hybrid_groups.is_empty());
         assert_eq!(rec.pq_intolerant, Some(false));
         assert_eq!(rec.keys, vec!["ECDSA P-256".to_string()]);
         assert_eq!(rec.status, crate::model::Status::Red);
+    }
+
+    #[test]
+    fn records_the_negotiated_mlkem_group() {
+        let der = p256_der();
+        let mut rec = ScanRecord::new("t", Kind::Tls, None);
+        let results = vec![
+            (Probe::Hybrid, hs("MLKEM768", Some(&der))),
+            (Probe::X25519, fail()),
+            (Probe::P256, fail()),
+            (Probe::Tls13, fail()),
+            (Probe::Default, fail()),
+        ];
+        fill_record(&mut rec, &results);
+        assert_eq!(rec.hybrid, Some(true));
+        assert_eq!(rec.hybrid_groups, vec!["MLKEM768".to_string()]);
+        // Only the hybrid probe completed, and it is TLS 1.3 only.
+        assert_eq!(rec.tls13, Some(true));
+        // The P-256 certificate keeps it amber, but the advice is about the key, not TLS 1.3.
+        let rec = rec.finish();
+        assert!(rec.fix.starts_with("Re-key"), "{}", rec.fix);
+    }
+
+    #[test]
+    fn hybrid_probe_offers_every_mlkem_group() {
+        let names: Vec<u16> = mlkem_groups().iter().map(|g| u16::from(g.name())).collect();
+        assert_eq!(names, vec![0x11ec, 0x11eb, 0x0201, 0x0202]);
+        for c in names {
+            assert_eq!(crate::model::group_class(c), crate::model::GroupClass::Hybrid);
+        }
     }
 
     #[test]

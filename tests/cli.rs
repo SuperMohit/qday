@@ -84,6 +84,25 @@ fn t3_t4_t13_unreachable_sni_and_fail_on() {
     assert_eq!(o.status.code(), Some(0));
 }
 
+#[test]
+fn fail_on_classical_open() {
+    let d = tmpdir("classical-open");
+    let ep = d.join("endpoints.txt");
+    let out = d.join("results.json");
+    // An unreachable target is not evidence that classical key exchange is open.
+    let dead = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    std::fs::write(&ep, format!("127.0.0.1:{dead}\n")).unwrap();
+    let o = qday(&["scan", "--endpoints", s(&ep), "--out", s(&out), "--fail-on", "classical-open", "--timeout-secs", "2"]);
+    assert_eq!(o.status.code(), Some(0), "{}", String::from_utf8_lossy(&o.stderr));
+
+    // A reachable server with no hybrid group fails the gate and is named on stderr.
+    let (port, _sink) = hello_sink();
+    std::fs::write(&ep, format!("127.0.0.1:{port}\n")).unwrap();
+    let o = qday(&["scan", "--endpoints", s(&ep), "--out", s(&out), "--fail-on", "classical-open", "--timeout-secs", "2"]);
+    assert_eq!(o.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&o.stderr).contains("classical key exchange still accepted"));
+}
+
 fn record(target: &str, kind: &str, status: &str, hybrid: Option<bool>) -> serde_json::Value {
     serde_json::json!({
         "target": target, "kind": kind, "tag": null, "reachable": true, "tls13": true,
