@@ -2,6 +2,13 @@
 localhost:8443                      #tag=tls-classic
 localhost:8444                      #tag=tls-hybrid
 other.name@127.0.0.1:8444           #tag=sni
+localhost:8450                      #tag=classical-first
+localhost:8451                      #tag=secp256r1mlkem768
+localhost:8452                      #tag=secp384r1mlkem1024
+localhost:8453                      #tag=mlkem768
+localhost:8454                      #tag=mlkem1024
+localhost:8455                      #tag=mlkem512
+localhost:8456                      #tag=p384-hybrid-only
 postgres://localhost:5416           #tag=pg16
 postgres://localhost:5418           #tag=pg18
 mysql://localhost:3307              #tag=mysql

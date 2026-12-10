@@ -55,6 +55,15 @@ fn record_component(i: usize, r: &ScanRecord) -> Value {
         if let Some(e) = &r.error {
             p.push(json!({"name": "qday:error", "value": e}));
         }
+        for (name, v) in [
+            ("qday:tls12", r.tls12),
+            ("qday:default_retry", r.default_retry),
+            ("qday:retries_to_hybrid", r.retries_to_hybrid),
+        ] {
+            if let Some(v) = v {
+                p.push(json!({"name": name, "value": v.to_string()}));
+            }
+        }
         p
     };
     let bom_ref = format!("qday-target-{i}");

@@ -14,8 +14,9 @@ use rustls::crypto::{CryptoProvider, SupportedKxGroup, aws_lc_rs};
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 use rustls::{ClientConfig, ClientConnection, DigitallySignedStruct, SignatureScheme, SupportedProtocolVersion};
 
+use crate::hrr;
 use crate::keys;
-use crate::model::{Grade, Kind, ScanRecord, group_name};
+use crate::model::{Grade, GroupClass, Kind, ScanRecord, group_class, group_name, parse_group};
 use crate::target::{Connector, NoTls, Target, Url, connect_tcp};
 
 /// Accepts every certificate and signature. The scanner only observes, so it
@@ -60,10 +61,11 @@ impl ServerCertVerifier for ScanOnlyVerifier {
 
 pub const TLS13_ONLY: &[&SupportedProtocolVersion] = &[&rustls::version::TLS13];
 pub const TLS13_AND_12: &[&SupportedProtocolVersion] = &[&rustls::version::TLS13, &rustls::version::TLS12];
+pub const TLS12_ONLY: &[&SupportedProtocolVersion] = &[&rustls::version::TLS12];
 
 /// The hybrid probe's groups: every ML-KEM group rustls can offer, X25519MLKEM768 first.
 /// A server that prefers another answers with a HelloRetryRequest. rustls has no
-/// SecP384r1MLKEM1024 or MLKEM512, so a server offering only those scans as not hybrid.
+/// SecP384r1MLKEM1024 or MLKEM512: the hrr module checks those.
 pub fn mlkem_groups() -> Vec<&'static dyn SupportedKxGroup> {
     use aws_lc_rs::kx_group::*;
     vec![X25519MLKEM768, SECP256R1MLKEM768, MLKEM768, MLKEM1024]
@@ -92,15 +94,34 @@ pub fn probe_config(
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Probe {
+    /// Every ML-KEM group rustls has, TLS 1.3.
     Hybrid,
     X25519,
     P256,
     Tls13,
+    /// Browser-like: X25519MLKEM768, X25519, P-256, P-384; key shares for X25519MLKEM768
+    /// and X25519 (rustls adds the hybrid's X25519 component as a second share).
     Default,
+    /// Classical groups, TLS 1.2 only.
+    Tls12,
+    /// Lists X25519 and X25519MLKEM768 but sends only an X25519 key share: does the
+    /// server ask for the hybrid share or take the classical one?
+    ClassicalShare,
+    /// One ML-KEM group alone (its TLS code), TLS 1.3. Run only after Hybrid succeeds.
+    Only(u16),
 }
 
 impl Probe {
-    pub const ALL: [Probe; 5] = [Probe::Hybrid, Probe::X25519, Probe::P256, Probe::Tls13, Probe::Default];
+    /// The probes every TLS target gets, in order. Only(_) probes follow when Hybrid succeeds.
+    pub const ALL: [Probe; 7] = [
+        Probe::Hybrid,
+        Probe::X25519,
+        Probe::P256,
+        Probe::Tls13,
+        Probe::Default,
+        Probe::Tls12,
+        Probe::ClassicalShare,
+    ];
 
     pub fn config(self) -> Result<ClientConfig> {
         use aws_lc_rs::kx_group::*;
@@ -110,6 +131,15 @@ impl Probe {
             Probe::P256 => probe_config(vec![SECP256R1], TLS13_AND_12),
             Probe::Tls13 => probe_config(default_groups(), TLS13_ONLY),
             Probe::Default => probe_config(default_groups(), TLS13_AND_12),
+            Probe::Tls12 => probe_config(vec![X25519, SECP256R1, SECP384R1], TLS12_ONLY),
+            Probe::ClassicalShare => probe_config(vec![X25519, X25519MLKEM768], TLS13_ONLY),
+            Probe::Only(code) => {
+                let g = mlkem_groups()
+                    .into_iter()
+                    .find(|g| u16::from(g.name()) == code)
+                    .ok_or_else(|| anyhow!("rustls has no group 0x{code:04x}"))?;
+                probe_config(vec![g], TLS13_ONLY)
+            }
         }
     }
 }
@@ -119,6 +149,8 @@ impl Probe {
 pub struct Handshake {
     pub group: Option<String>,
     pub first_cert: Option<Vec<u8>>,
+    /// The server answered the first ClientHello with a HelloRetryRequest.
+    pub retried: bool,
 }
 
 /// Why a probe failed.
@@ -160,6 +192,7 @@ pub fn handshake(connect: &Connector, sni: &str, config: ClientConfig) -> Result
     let hs = Handshake {
         group: conn.negotiated_key_exchange_group().map(|g| group_name(u16::from(g.name()))),
         first_cert: conn.peer_certificates().and_then(|c| c.first()).map(|c| c.to_vec()),
+        retried: conn.handshake_kind() == Some(rustls::HandshakeKind::FullWithHelloRetryRequest),
     };
     conn.send_close_notify();
     let _ = conn.complete_io(&mut sock);
@@ -169,12 +202,13 @@ pub fn handshake(connect: &Connector, sni: &str, config: ClientConfig) -> Result
 /// Run every probe against a TLS-based target and build its record.
 pub fn scan(target: &Target, kind: Kind, connect: &Connector) -> ScanRecord {
     let mut rec = ScanRecord::new(target.display(), kind, target.tag.clone());
-    let mut results = Vec::with_capacity(Probe::ALL.len());
+    let run = |probe: Probe| match probe.config() {
+        Ok(cfg) => handshake(connect, &target.host, cfg),
+        Err(e) => Err(ProbeError::Handshake(e)),
+    };
+    let mut results = Vec::with_capacity(Probe::ALL.len() + 3);
     for probe in Probe::ALL {
-        let r = match probe.config() {
-            Ok(cfg) => handshake(connect, &target.host, cfg),
-            Err(e) => Err(ProbeError::Handshake(e)),
-        };
+        let r = run(probe);
         // If the preamble refuses TLS or TCP is down, later probes will say the same.
         let stop = matches!(r, Err(ProbeError::NoTls(_)) | Err(ProbeError::Connect(_))) && probe == Probe::Hybrid;
         results.push((probe, r));
@@ -182,11 +216,41 @@ pub fn scan(target: &Target, kind: Kind, connect: &Connector) -> ScanRecord {
             break;
         }
     }
-    fill_record(&mut rec, &results);
+    let tls_answered = matches!(results.first(), Some((Probe::Hybrid, Ok(_) | Err(ProbeError::Handshake(_)))));
+    // The hybrid probe names one ML-KEM group. Try each other rustls group alone, so the
+    // record lists every one the server supports. A server with none costs no extra probe.
+    if let Some((Probe::Hybrid, Ok(h))) = results.first() {
+        let found = h.group.clone();
+        for g in mlkem_groups() {
+            let code = u16::from(g.name());
+            if found.as_deref() != Some(group_name(code).as_str()) {
+                results.push((Probe::Only(code), run(Probe::Only(code))));
+            }
+        }
+    }
+    // rustls can't offer SecP384r1MLKEM1024 or MLKEM512: ask about those without completing
+    // a key exchange. The first answer names one; then ask about the rest alone.
+    let mut other_mlkem = Vec::new();
+    if tls_answered {
+        let mut left: Vec<u16> = hrr::GROUPS.to_vec();
+        while let Some(g) = hrr::probe(connect, &target.host, &left).ok().flatten() {
+            other_mlkem.push(g);
+            left.retain(|c| *c != g);
+            if left.is_empty() {
+                break;
+            }
+        }
+    }
+    fill_record(&mut rec, &results, &other_mlkem);
     rec.finish()
 }
 
-fn fill_record(rec: &mut ScanRecord, results: &[(Probe, Result<Handshake, ProbeError>)]) {
+/// The ML-KEM groups in the order qday lists them.
+const MLKEM_ORDER: &[u16] = &[0x11ec, 0x11eb, 0x11ed, 0x0200, 0x0201, 0x0202];
+
+/// `other_mlkem`: ML-KEM groups the rustls probes can't offer that the server selected
+/// in a HelloRetryRequest. Support only: no handshake completed with them.
+fn fill_record(rec: &mut ScanRecord, results: &[(Probe, Result<Handshake, ProbeError>)], other_mlkem: &[u16]) {
     let get = |p: Probe| results.iter().find(|(q, _)| *q == p).map(|(_, r)| r);
     let ok = |p: Probe| matches!(get(p), Some(Ok(_)));
 
@@ -198,6 +262,23 @@ fn fill_record(rec: &mut ScanRecord, results: &[(Probe, Result<Handshake, ProbeE
     }
 
     let any_ok = results.iter().any(|(_, r)| r.is_ok());
+    if !any_ok && !other_mlkem.is_empty() {
+        // Only groups rustls can't complete, so no certificate to grade.
+        let names: Vec<String> = other_mlkem.iter().map(|g| group_name(*g)).collect();
+        rec.reachable = true;
+        rec.tls13 = Some(true);
+        rec.tls12 = Some(false);
+        rec.hybrid = Some(true);
+        rec.hybrid_groups = names.clone();
+        rec.x25519_open = Some(false);
+        rec.p256_open = Some(false);
+        rec.pq_intolerant = Some(false);
+        rec.error = Some(format!(
+            "accepts only {}, which qday can't complete a handshake with: certificate not read",
+            names.join(" and ")
+        ));
+        return;
+    }
     if !any_ok {
         let tcp_ok = results.iter().any(|(_, r)| matches!(r, Err(ProbeError::Handshake(_))));
         let first_err = results.iter().find_map(|(_, r)| r.as_ref().err()).map(|e| e.to_string());
@@ -213,19 +294,46 @@ fn fill_record(rec: &mut ScanRecord, results: &[(Probe, Result<Handshake, ProbeE
     }
 
     rec.reachable = true;
-    rec.hybrid = Some(ok(Probe::Hybrid));
-    if let Some(Ok(h)) = get(Probe::Hybrid) {
-        rec.hybrid_groups.extend(h.group.clone());
+    // Every ML-KEM group seen: the hybrid probe's, each one tried alone, and the HelloRetryRequest checks.
+    let mut codes: Vec<u16> = other_mlkem.to_vec();
+    for (p, r) in results {
+        if let (Probe::Hybrid | Probe::Only(_), Ok(h)) = (p, r) {
+            codes.extend(h.group.as_deref().and_then(parse_group));
+        }
     }
+    codes.retain(|c| group_class(*c) == GroupClass::Hybrid);
+    codes.sort_by_key(|c| MLKEM_ORDER.iter().position(|o| o == c).unwrap_or(usize::MAX));
+    codes.dedup();
+    rec.hybrid_groups = codes.iter().map(|c| group_name(*c)).collect();
+    rec.hybrid = Some(!codes.is_empty());
     rec.x25519_open = Some(ok(Probe::X25519));
     rec.p256_open = Some(ok(Probe::P256));
-    // The hybrid probe is TLS 1.3 only too. It matters for a server with no group the Tls13
-    // probe offers (MLKEM768 or SecP256r1MLKEM768 alone).
-    rec.tls13 = Some(ok(Probe::Tls13) || ok(Probe::Hybrid));
+    // The ML-KEM probes are TLS 1.3 only too. They matter for a server with no group the
+    // Tls13 probe offers (MLKEM768 or SecP256r1MLKEM768 alone).
+    rec.tls13 = Some(ok(Probe::Tls13) || !codes.is_empty() || ok(Probe::ClassicalShare));
+    rec.tls12 = Some(ok(Probe::Tls12));
     let default_ok = ok(Probe::Default);
     rec.pq_intolerant = Some(!default_ok && (ok(Probe::X25519) || ok(Probe::P256)));
+    // Retries. The browser-like probe: did the server need a HelloRetryRequest to pick its group?
+    rec.default_retry = match (get(Probe::Default), get(Probe::Tls13)) {
+        (Some(Ok(h)), _) | (_, Some(Ok(h))) => Some(h.retried),
+        _ => None,
+    };
+    // A client that lists X25519MLKEM768 but sends only an X25519 share. Asked only of a
+    // server that supports X25519MLKEM768; anything else (no handshake, another group) is None.
+    rec.retries_to_hybrid = match get(Probe::ClassicalShare) {
+        Some(Ok(h)) if codes.contains(&0x11ec) => {
+            let g = h.group.as_deref().and_then(parse_group);
+            match (h.retried, g) {
+                (true, Some(0x11ec)) => Some(true),
+                (false, Some(c)) if matches!(group_class(c), GroupClass::Classical | GroupClass::Interim) => Some(false),
+                _ => None,
+            }
+        }
+        _ => None,
+    };
 
-    let source = [Probe::Default, Probe::X25519, Probe::P256, Probe::Tls13, Probe::Hybrid]
+    let source = [Probe::Default, Probe::X25519, Probe::P256, Probe::Tls13, Probe::Hybrid, Probe::Tls12]
         .into_iter()
         .find_map(|p| match get(p) {
             Some(Ok(h)) => Some(h),
@@ -355,7 +463,10 @@ mod tests {
     use super::*;
 
     fn hs(group: &str, cert: Option<&[u8]>) -> Result<Handshake, ProbeError> {
-        Ok(Handshake { group: Some(group.into()), first_cert: cert.map(|c| c.to_vec()) })
+        Ok(Handshake { group: Some(group.into()), first_cert: cert.map(|c| c.to_vec()), retried: false })
+    }
+    fn hs_retry(group: &str, cert: Option<&[u8]>) -> Result<Handshake, ProbeError> {
+        Ok(Handshake { group: Some(group.into()), first_cert: cert.map(|c| c.to_vec()), retried: true })
     }
     fn fail() -> Result<Handshake, ProbeError> {
         Err(ProbeError::Handshake(anyhow!("handshake_failure")))
@@ -384,7 +495,7 @@ mod tests {
             (Probe::Tls13, hs("X25519", Some(&der))),
             (Probe::Default, hs("X25519", Some(&der))),
         ];
-        fill_record(&mut rec, &results);
+        fill_record(&mut rec, &results, &[]);
         let rec = rec.finish();
         assert_eq!(rec.hybrid, Some(false));
         assert!(rec.hybrid_groups.is_empty());
@@ -404,7 +515,7 @@ mod tests {
             (Probe::Tls13, fail()),
             (Probe::Default, fail()),
         ];
-        fill_record(&mut rec, &results);
+        fill_record(&mut rec, &results, &[]);
         assert_eq!(rec.hybrid, Some(true));
         assert_eq!(rec.hybrid_groups, vec!["MLKEM768".to_string()]);
         // Only the hybrid probe completed, and it is TLS 1.3 only.
@@ -412,6 +523,126 @@ mod tests {
         // The P-256 certificate keeps it amber, but the advice is about the key, not TLS 1.3.
         let rec = rec.finish();
         assert!(rec.fix.starts_with("Re-key"), "{}", rec.fix);
+    }
+
+    #[test]
+    fn hello_retry_request_finds_groups_rustls_lacks() {
+        // Accepts only SecP384r1MLKEM1024: every rustls probe fails.
+        let mut rec = ScanRecord::new("t", Kind::Tls, None);
+        let all_fail: Vec<_> = Probe::ALL.iter().map(|p| (*p, fail())).collect();
+        fill_record(&mut rec, &all_fail, &[0x11ed]);
+        let rec = rec.finish();
+        assert!(rec.reachable);
+        assert_eq!(rec.hybrid, Some(true));
+        assert_eq!(rec.hybrid_groups, vec!["SecP384r1MLKEM1024".to_string()]);
+        assert_eq!(rec.tls13, Some(true));
+        assert!(rec.keys.is_empty());
+        assert!(rec.error.as_deref().unwrap().contains("certificate not read"));
+        assert_eq!(rec.status, crate::model::Status::Amber, "hybrid, but no certificate to grade");
+
+        // SecP384r1MLKEM1024 plus X25519: browsers don't offer the hybrid, so they get X25519.
+        let der = p256_der();
+        let mut rec = ScanRecord::new("t", Kind::Tls, None);
+        let results = vec![
+            (Probe::Hybrid, fail()),
+            (Probe::X25519, hs("X25519", Some(&der))),
+            (Probe::P256, fail()),
+            (Probe::Tls13, hs("X25519", Some(&der))),
+            (Probe::Default, hs("X25519", Some(&der))),
+        ];
+        fill_record(&mut rec, &results, &[0x11ed]);
+        let rec = rec.finish();
+        assert_eq!(rec.hybrid, Some(true));
+        assert_eq!(rec.hybrid_groups, vec!["SecP384r1MLKEM1024".to_string()]);
+        assert!(crate::model::selects_classical(&rec));
+        assert_eq!(rec.status, crate::model::Status::Red);
+    }
+
+    #[test]
+    fn supports_hybrid_but_selects_classical() {
+        let der = p256_der();
+        let mut rec = ScanRecord::new("t", Kind::Tls, None);
+        let results = vec![
+            (Probe::Hybrid, hs("X25519MLKEM768", Some(&der))),
+            (Probe::X25519, hs("X25519", Some(&der))),
+            (Probe::P256, fail()),
+            (Probe::Tls13, hs("X25519", Some(&der))),
+            (Probe::Default, hs("X25519", Some(&der))),
+        ];
+        fill_record(&mut rec, &results, &[]);
+        let rec = rec.finish();
+        assert_eq!(rec.hybrid, Some(true));
+        assert_eq!(rec.default_group.as_deref(), Some("X25519"));
+        assert_eq!(rec.status, crate::model::Status::Red);
+        assert!(rec.fix.starts_with("Clients that offer X25519MLKEM768"), "{}", rec.fix);
+    }
+
+    #[test]
+    fn lists_every_mlkem_group_found() {
+        let der = p256_der();
+        let mut rec = ScanRecord::new("t", Kind::Tls, None);
+        let results = vec![
+            (Probe::Hybrid, hs("X25519MLKEM768", Some(&der))),
+            (Probe::X25519, fail()),
+            (Probe::P256, fail()),
+            (Probe::Tls13, hs("X25519MLKEM768", Some(&der))),
+            (Probe::Default, hs("X25519MLKEM768", Some(&der))),
+            (Probe::Tls12, fail()),
+            (Probe::ClassicalShare, hs_retry("X25519MLKEM768", Some(&der))),
+            (Probe::Only(0x11eb), fail()),
+            (Probe::Only(0x0201), fail()),
+            (Probe::Only(0x0202), hs("MLKEM1024", Some(&der))),
+        ];
+        fill_record(&mut rec, &results, &[0x0200, 0x11ed]);
+        // Canonical order, whatever order they were found in.
+        assert_eq!(rec.hybrid_groups, ["X25519MLKEM768", "SecP384r1MLKEM1024", "MLKEM512", "MLKEM1024"]);
+        assert_eq!(rec.tls12, Some(false));
+        assert_eq!(rec.default_retry, Some(false));
+        assert_eq!(rec.retries_to_hybrid, Some(true));
+    }
+
+    #[test]
+    fn retry_outcomes() {
+        let der = p256_der();
+        let base = |default: Result<Handshake, ProbeError>, share: Result<Handshake, ProbeError>| {
+            let mut rec = ScanRecord::new("t", Kind::Tls, None);
+            let results = vec![
+                (Probe::Hybrid, hs("X25519MLKEM768", Some(&der))),
+                (Probe::X25519, hs("X25519", Some(&der))),
+                (Probe::P256, hs("P-256", Some(&der))),
+                (Probe::Tls13, hs("X25519MLKEM768", Some(&der))),
+                (Probe::Default, default),
+                (Probe::Tls12, hs("X25519", Some(&der))),
+                (Probe::ClassicalShare, share),
+            ];
+            fill_record(&mut rec, &results, &[]);
+            rec.finish()
+        };
+        // Accepts the X25519 share from a client that also lists the hybrid.
+        let r = base(hs("X25519MLKEM768", Some(&der)), hs("X25519", Some(&der)));
+        assert_eq!(r.retries_to_hybrid, Some(false));
+        assert_eq!(r.tls12, Some(true));
+        // Prefers P-256 and retries the browser-like client to it (the dataset's RT-02).
+        let r = base(hs_retry("P-256", Some(&der)), hs("X25519", Some(&der)));
+        assert_eq!(r.default_retry, Some(true));
+        assert!(crate::model::selects_classical(&r));
+        // Not asked without X25519MLKEM768 support.
+        let mut rec = ScanRecord::new("t", Kind::Tls, None);
+        let results = vec![
+            (Probe::Hybrid, hs("MLKEM768", Some(&der))),
+            (Probe::Default, hs("X25519", Some(&der))),
+            (Probe::ClassicalShare, hs("X25519", Some(&der))),
+        ];
+        fill_record(&mut rec, &results, &[]);
+        assert_eq!(rec.retries_to_hybrid, None);
+    }
+
+    #[test]
+    fn only_probes_build_for_rustls_groups() {
+        for g in mlkem_groups() {
+            Probe::Only(u16::from(g.name())).config().unwrap();
+        }
+        assert!(Probe::Only(0x11ed).config().is_err(), "rustls has no SecP384r1MLKEM1024");
     }
 
     #[test]
@@ -434,7 +665,7 @@ mod tests {
             (Probe::Tls13, fail()),
             (Probe::Default, fail()),
         ];
-        fill_record(&mut rec, &results);
+        fill_record(&mut rec, &results, &[]);
         assert_eq!(rec.pq_intolerant, Some(true));
         assert_eq!(rec.default_group.as_deref(), Some("X25519"));
         assert_eq!(rec.keys.len(), 1);
@@ -443,13 +674,13 @@ mod tests {
     #[test]
     fn unreachable_and_legacy() {
         let mut rec = ScanRecord::new("t", Kind::Tls, None);
-        fill_record(&mut rec, &[(Probe::Hybrid, Err(ProbeError::Connect(anyhow!("refused"))))]);
+        fill_record(&mut rec, &[(Probe::Hybrid, Err(ProbeError::Connect(anyhow!("refused"))))], &[]);
         assert!(!rec.reachable);
         assert_eq!(rec.error.as_deref(), Some("refused"));
 
         let mut rec = ScanRecord::new("t", Kind::Tls, None);
         let all_fail: Vec<_> = Probe::ALL.iter().map(|p| (*p, fail())).collect();
-        fill_record(&mut rec, &all_fail);
+        fill_record(&mut rec, &all_fail, &[]);
         assert!(rec.reachable);
         assert!(rec.error.as_deref().unwrap().starts_with("legacy only"));
         assert_eq!(rec.clone().finish().status, crate::model::Status::Red);
@@ -458,7 +689,7 @@ mod tests {
     #[test]
     fn no_tls() {
         let mut rec = ScanRecord::new("t", Kind::Postgres, None);
-        fill_record(&mut rec, &[(Probe::Hybrid, Err(ProbeError::NoTls(NoTls("no TLS"))))]);
+        fill_record(&mut rec, &[(Probe::Hybrid, Err(ProbeError::NoTls(NoTls("no TLS"))))], &[]);
         let rec = rec.finish();
         assert!(rec.reachable);
         assert_eq!(rec.error.as_deref(), Some("no TLS"));

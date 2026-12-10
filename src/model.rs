@@ -97,16 +97,33 @@ pub struct ScanRecord {
     pub tag: Option<String>,
     pub reachable: bool,
     pub tls13: Option<bool>,
+    /// TLS: completes a TLS 1.2 handshake. None in scan files written before this field existed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tls12: Option<bool>,
     pub hybrid: Option<bool>,
-    /// The post-quantum key exchange the target agreed to. TLS: the group the hybrid
-    /// probe negotiated. SSH: every ML-KEM or sntrup method the server offers.
+    /// The post-quantum key exchanges the target supports. TLS: every ML-KEM group it
+    /// completed a handshake with when offered alone, plus SecP384r1MLKEM1024 and MLKEM512
+    /// support found by a HelloRetryRequest. SSH: every ML-KEM or sntrup method the server offers.
     /// Empty in scan files written before this field existed.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hybrid_groups: Vec<String>,
     pub x25519_open: Option<bool>,
     pub p256_open: Option<bool>,
     pub pq_intolerant: Option<bool>,
+    /// TLS: the group the server chose for a browser-like client that offers
+    /// X25519MLKEM768, X25519, P-256 and P-384. Compare with `hybrid` for support
+    /// versus selection.
     pub default_group: Option<String>,
+    /// TLS: the server answered the browser-like client with a HelloRetryRequest before
+    /// choosing `default_group`. True with a classical `default_group`: the server pushed a
+    /// client that offered hybrid over to classical.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_retry: Option<bool>,
+    /// TLS: a client lists X25519MLKEM768 but sends only an X25519 key share. Some(true): the
+    /// server asks for the hybrid share with a HelloRetryRequest. Some(false): it accepts the
+    /// X25519 share. None: not asked (no X25519MLKEM768 support) or no clear answer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub retries_to_hybrid: Option<bool>,
     pub keys: Vec<String>,
     pub key_grade: Option<Grade>,
     pub status: Status,
@@ -123,12 +140,15 @@ impl ScanRecord {
             tag,
             reachable: false,
             tls13: None,
+            tls12: None,
             hybrid: None,
             hybrid_groups: Vec::new(),
             x25519_open: None,
             p256_open: None,
             pq_intolerant: None,
             default_group: None,
+            default_retry: None,
+            retries_to_hybrid: None,
             keys: Vec::new(),
             key_grade: None,
             status: Status::Unknown,
@@ -163,7 +183,32 @@ fn is_true(v: Option<bool>) -> bool {
 /// it has no hybrid group, or it accepts a client that offers only X25519 or only P-256.
 /// Green targets never match; amber ones match only when a classical group is open.
 pub fn accepts_classical(r: &ScanRecord) -> bool {
-    r.reachable && r.kind.has_kx() && (!is_true(r.hybrid) || is_true(r.x25519_open) || is_true(r.p256_open))
+    r.reachable
+        && r.kind.has_kx()
+        && (!is_true(r.hybrid) || is_true(r.x25519_open) || is_true(r.p256_open) || selects_classical(r))
+}
+
+/// Support without selection: a TLS target that has an ML-KEM group, but chose a
+/// classical one for a browser-like client that offered X25519MLKEM768 too.
+/// Clients that offer hybrid and classical groups, as browsers do, get no ML-KEM here.
+///
+/// `default_group` comes from the first probe that completed, in the order Default,
+/// X25519, P-256, TLS 1.3, hybrid. Without pq_intolerant it is the Default or TLS 1.3
+/// probe's choice (both offer X25519MLKEM768 first) or a hybrid group.
+pub fn selects_classical(r: &ScanRecord) -> bool {
+    r.reachable
+        && r.kind.tls_based()
+        && is_true(r.hybrid)
+        && !is_true(r.pq_intolerant)
+        && r.default_group
+            .as_deref()
+            .and_then(parse_group)
+            .is_some_and(|g| matches!(group_class(g), GroupClass::Classical | GroupClass::Interim))
+}
+
+/// A target where a client that offers ML-KEM gets it.
+pub fn negotiates_hybrid(r: &ScanRecord) -> bool {
+    is_true(r.hybrid) && !selects_classical(r)
 }
 
 pub fn status(r: &ScanRecord) -> Status {
@@ -171,7 +216,7 @@ pub fn status(r: &ScanRecord) -> Status {
         return Status::Unknown;
     }
     if r.kind.has_kx() {
-        if is_true(r.pq_intolerant) || !is_true(r.hybrid) {
+        if is_true(r.pq_intolerant) || !is_true(r.hybrid) || selects_classical(r) {
             return Status::Red;
         }
         let classical_open = is_true(r.x25519_open) || is_true(r.p256_open);
@@ -198,6 +243,8 @@ pub fn fix(r: &ScanRecord) -> &'static str {
         "Check the endpoint list and network access."
     } else if is_true(r.pq_intolerant) {
         "Urgent: post-quantum clients fail here today. Check middleboxes and the TLS stack for large ClientHello handling."
+    } else if selects_classical(r) {
+        "Clients that offer X25519MLKEM768 and a classical group get the classical one here. Enable X25519MLKEM768 and put it ahead of X25519 and P-256 in the server\u{2019}s group order."
     } else if r.kind.tls_based() && r.tls13 == Some(false) {
         "Upgrade to TLS 1.3, then enable X25519MLKEM768."
     } else if r.kind == Kind::Postgres && not_hybrid {
@@ -221,14 +268,16 @@ pub fn fix(r: &ScanRecord) -> &'static str {
     }
 }
 
-/// Coverage = key-exchange targets with hybrid true / reachable key-exchange targets, as a percentage.
+/// Coverage = key-exchange targets that negotiate hybrid with a client that offers it /
+/// reachable key-exchange targets, as a percentage. A target that supports hybrid but
+/// chooses classical does not count.
 /// None when there are no reachable key-exchange targets.
 pub fn coverage(records: &[ScanRecord]) -> Option<f64> {
     let reachable: Vec<_> = records.iter().filter(|r| r.kind.has_kx() && r.reachable).collect();
     if reachable.is_empty() {
         return None;
     }
-    let hybrid = reachable.iter().filter(|r| is_true(r.hybrid)).count();
+    let hybrid = reachable.iter().filter(|r| negotiates_hybrid(r)).count();
     Some(100.0 * hybrid as f64 / reachable.len() as f64)
 }
 
@@ -427,6 +476,51 @@ mod tests {
         r.tls13 = Some(false);
         assert_eq!(status(&r), Status::Amber);
         assert!(fix(&r).starts_with("Upgrade to TLS 1.3"));
+    }
+
+    #[test]
+    fn support_without_selection_is_red() {
+        // Supports X25519MLKEM768, but picks X25519 for a client that offers both.
+        let mut r = kx(Kind::Tls);
+        r.x25519_open = Some(true);
+        r.default_group = Some("X25519".into());
+        assert!(selects_classical(&r));
+        assert!(!negotiates_hybrid(&r));
+        assert_eq!(status(&r), Status::Red);
+        assert!(fix(&r).starts_with("Clients that offer X25519MLKEM768"), "{}", fix(&r));
+        assert!(accepts_classical(&r));
+        assert_eq!(coverage(&[r.clone()]), Some(0.0));
+
+        // P-384 is classical too.
+        r.default_group = Some("P-384".into());
+        assert!(selects_classical(&r));
+
+        // It still counts when X25519 and P-256 alone are refused.
+        r.x25519_open = Some(false);
+        r.default_group = Some("X25519".into());
+        assert!(accepts_classical(&r), "a hybrid-and-classical client still got classical");
+
+        // Selecting hybrid is fine; the classical groups left open keep it amber.
+        r.x25519_open = Some(true);
+        r.default_group = Some("X25519MLKEM768".into());
+        assert!(!selects_classical(&r));
+        assert_eq!(status(&r), Status::Amber);
+
+        // A PQ-intolerant record's default_group came from a classical-only probe: the urgent fix wins.
+        r.pq_intolerant = Some(true);
+        r.default_group = Some("X25519".into());
+        assert!(!selects_classical(&r));
+        assert!(fix(&r).starts_with("Urgent"));
+
+        // SSH: the client's order decides, and its names aren't TLS groups.
+        let mut s = kx(Kind::Ssh);
+        s.default_group = Some("curve25519-sha256".into());
+        assert!(!selects_classical(&s));
+
+        // Old scan files: no default group, no claim.
+        let mut o = kx(Kind::Tls);
+        o.default_group = None;
+        assert!(!selects_classical(&o));
     }
 
     #[test]

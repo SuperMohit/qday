@@ -1,6 +1,13 @@
 localhost:8443 red
 localhost:8444 green
 other.name@127.0.0.1:8444 green
+localhost:8450 red
+localhost:8451 green
+localhost:8452 amber
+localhost:8453 green
+localhost:8454 green
+localhost:8455 amber
+localhost:8456 red
 postgres://localhost:5416 red
 postgres://localhost:5418 amber
 mysql://localhost:3307 red
