@@ -20,6 +20,8 @@ It defines 16 nginx endpoints on OpenSSL 3.5 and asks 12 questions of each, 192 
 3. **Labels checked first.** Every label was derived again with `openssl s_client`, using the dataset's nine client profiles (P0 to P8) and its published rules. All 192 matched.
 4. **Scoring.** `qday scan` ran against the 16 endpoints. Each record was mapped to the 12 answers. Where the scan has no evidence the answer counts as an abstention, not a guess.
 
+To reproduce: `fixtures/make-certs.sh`, `cargo build`, then `tests/dataset/run.sh`. The script downloads the archive from Zenodo, checks its SHA-256, builds the lab, stops if any label fails the check in step 3, and prints the score. It needs Docker, curl, unzip and Python 3.
+
 ## Results
 
 | qday version | Right | Wrong | No answer |
