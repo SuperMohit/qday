@@ -7,7 +7,7 @@ qday="${1:-$here/../target/debug/qday}"
 out="$here/../data/fixtures.json"
 
 echo "== OpenSSL linked in each Debian image (need 3.5+ for hybrid)"
-for svc in tls-classic tls-hybrid pg16 pg18 smtp ssh; do
+for svc in tls-classic tls-hybrid tls-groups pg16 pg18 smtp ssh; do
   v=$(docker compose -f "$here/compose.yml" exec -T "$svc" sh -c \
       'dpkg-query -W -f "\${Version}" libssl3t64 2>/dev/null || dpkg-query -W -f "\${Version}" libssl3 2>/dev/null' 2>/dev/null)
   printf "  %-12s %s\n" "$svc" "${v:-unknown}"

@@ -33,7 +33,7 @@ docker compose -f fixtures/compose.yml up -d --build
 fixtures/check.sh                   # scans every fixture and compares with fixtures/expected.txt
 ```
 
-nginx, Postfix and OpenSSH are built from Debian 13, which links OpenSSL 3.5. Postgres is pinned to `-trixie` tags. `check.sh` prints the libssl version in each image. The MySQL fixture listens on 3307, because 3306 is often taken by a local MySQL.
+nginx, Postfix and OpenSSH are built from Debian 13, which links OpenSSL 3.5. The `tls-groups` fixture (ports 8450 to 8456) has one nginx server for each ML-KEM group alone, one that supports X25519MLKEM768 but prefers X25519, and one whose only hybrid is SecP384r1MLKEM1024. Postgres is pinned to `-trixie` tags. `check.sh` prints the libssl version in each image. The MySQL fixture listens on 3307, because 3306 is often taken by a local MySQL.
 
 The before-and-after demo against the fixtures needs no sudo. `fixtures/capture.sh` runs tcpdump inside the fixture's network namespace:
 
@@ -82,11 +82,26 @@ See [data/endpoints.example.txt](data/endpoints.example.txt) for the endpoint-li
 Enabling X25519MLKEM768 protects the clients that offer it. Clients that offer only X25519 or P-256 stay classical until the server refuses them, either in its own config or with a runtime block such as Shirudo's `tls-pqc-kex` upatch. Requiring hybrid removes key exchanges and adds none, so check who would break first:
 
 1. `qday ready --pcap traffic.pcap` reads the ClientHellos and sorts each server's sessions by what the client offered: **hybrid** (already negotiated), **server fix** (the client offered hybrid and the server chose classical; enabling hybrid fixes it and blocks no one), **would block** (the client offered no hybrid group and the server answered with a classical one), and **refused** (the client offered no hybrid group and got no ServerHello: the server already turns it away, or the capture missed the reply). It lists the would-block and refused clients by address with the groups they offered. `--fail-on would-block` exits 2 if any session would be blocked; refused sessions don't count, because requiring hybrid changes nothing for them. Only clients that appear in the capture are counted, so capture over a full business cycle.
-2. Once a server requires hybrid, `qday scan --fail-on classical-open` checks that it does: it exits 2 while any reachable key-exchange target has no hybrid group, or still completes a handshake with X25519 alone or P-256 alone. `--fail-on red` does not catch a server that offers hybrid but still accepts classical clients; those are amber.
+2. Once a server requires hybrid, `qday scan --fail-on classical-open` checks that it does: it exits 2 while any reachable key-exchange target has no hybrid group, still completes a handshake with X25519 alone or P-256 alone, or picks a classical group for a client that offers both. `--fail-on red` does not catch a server that negotiates hybrid with hybrid clients but still accepts classical-only ones; those are amber.
 
 Certificates and signatures are a separate migration; neither check looks at them.
 
-"Hybrid" in qday means the key exchange includes ML-KEM. The scan's hybrid probe offers X25519MLKEM768, SecP256r1MLKEM768, MLKEM768 and MLKEM1024, and records the group the server chose in `hybrid_groups`. For SSH, `hybrid_groups` lists every ML-KEM or sntrup761 method the server offers. The CBOM and the report show these names. rustls can't offer SecP384r1MLKEM1024 or MLKEM512, so a server that accepts only those scans as not hybrid. `ready`, `coverage`, `decrypt` and `ledger` read all six ML-KEM groups from captures and logs.
+"Hybrid" in qday means the key exchange includes ML-KEM. For each TLS target, the scan records in `hybrid_groups` every ML-KEM group the server supports. A probe that offers every ML-KEM group rustls has (X25519MLKEM768, SecP256r1MLKEM768, MLKEM768, MLKEM1024) finds the first. If it succeeds, qday tries each of the others alone; a server without ML-KEM costs no extra probes. rustls can't offer SecP384r1MLKEM1024 or MLKEM512, so for those qday sends a ClientHello that lists them with no key share and reads the group from the server's HelloRetryRequest. That shows support without completing a handshake, so a server that accepts only those groups is amber: qday can't read its certificate. For SSH, `hybrid_groups` lists every ML-KEM or sntrup761 method the server offers. The CBOM and the report show these names. `ready`, `coverage`, `decrypt` and `ledger` read all six ML-KEM groups from captures and logs.
+
+The scan also records `tls12` (a TLS 1.2 handshake with a classical group succeeds) and two retry results:
+
+- `default_retry`: the server answered the browser-like client with a HelloRetryRequest before choosing `default_group`. With a classical `default_group`, the server pushed a client that offered hybrid over to classical.
+- `retries_to_hybrid`: a client that lists X25519MLKEM768 but sends only an X25519 key share. `true`: the server asks for the hybrid share. `false`: it accepts the X25519 share, so such clients get classical. Asked only of servers that support X25519MLKEM768.
+
+These fields are informational and don't change the status. A TLS target gets 8 connections, and up to 4 more for the ML-KEM groups it supports.
+
+Supporting a hybrid group is not the same as choosing it. The scan's default probe offers what a browser does (X25519MLKEM768, X25519, P-256, P-384) and records the server's choice in `default_group`. A TLS server that supports ML-KEM but picks a classical group for that client is red: clients that offer both, which is most of them, get no ML-KEM. This happens when the server lists X25519 ahead of X25519MLKEM768 in its preference order, or when its only hybrid is one browsers don't offer, such as SecP384r1MLKEM1024. The report lists these servers, and coverage doesn't count them. From a capture, `qday ready` shows the same thing per real client as **server fix**.
+
+### Checked against an independent dataset
+
+In December 2026, qday's TLS scan was scored against the [PQC TLS Key-Exchange Regression Dataset](https://huggingface.co/datasets/securagenai/pqc-tls-benchmark-dataset) v2.0.0 (Feretzakis and Papaspyridis, [arXiv:2612.05462](https://arxiv.org/abs/2612.05462), data under CC BY 4.0). Its ground truth covers 16 nginx endpoints with 12 questions each, 192 answers in all: support for each ML-KEM group, TLS 1.2 and TLS 1.3, the group a browser-like client gets, and HelloRetryRequest behaviour.
+
+The endpoints were rebuilt from the dataset's group, protocol and cipher settings on the fixture nginx image (OpenSSL 3.5.10). Before scoring, every label was derived again with `openssl s_client` from the dataset's client profiles; all 192 matched. qday answered 190 correctly. Both misses are on the endpoint that speaks only TLS 1.2. The dataset's browser-like client offers only TLS 1.3 and records a failure. qday's falls back to TLS 1.2, as browsers do, and records a classical group. Full results by endpoint and question: [docs/dataset-check.md](docs/dataset-check.md).
 
 ## Post-quantum status by area (December 2026)
 

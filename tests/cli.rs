@@ -104,10 +104,13 @@ fn fail_on_classical_open() {
 }
 
 fn record(target: &str, kind: &str, status: &str, hybrid: Option<bool>) -> serde_json::Value {
+    // A hybrid record chose hybrid; a record with classical default_group and hybrid true
+    // is the "supports hybrid, chooses classical" case, which is red.
+    let default_group = if hybrid == Some(true) { "X25519MLKEM768" } else { "X25519" };
     serde_json::json!({
         "target": target, "kind": kind, "tag": null, "reachable": true, "tls13": true,
         "hybrid": hybrid, "x25519_open": false, "p256_open": false, "pq_intolerant": false,
-        "default_group": "X25519", "keys": ["ECDSA P-256"], "key_grade": "weak",
+        "default_group": default_group, "keys": ["ECDSA P-256"], "key_grade": "weak",
         "status": status, "fix": "x", "error": null
     })
 }

@@ -6,6 +6,7 @@ mod cbom;
 mod code;
 mod diff;
 mod forge;
+mod hrr;
 mod k8s;
 mod keyonly;
 mod keys;

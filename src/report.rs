@@ -67,9 +67,26 @@ fn yn(v: Option<bool>) -> &'static str {
 /// The Hybrid cell: yes/no, with the post-quantum groups when the scan named them.
 fn hybrid_cell(r: &ScanRecord) -> String {
     match (r.hybrid, r.hybrid_groups.is_empty()) {
-        (Some(true), false) => format!("yes<div class=\"keys\">{}</div>", esc(&r.hybrid_groups.join(", "))),
+        (Some(true), _) if model::selects_classical(r) => format!(
+            "supported, not chosen<div class=\"keys\">{}</div>",
+            esc(&r.hybrid_groups.join(", "))
+        ),
+        (Some(true), false) => {
+            let note = if r.retries_to_hybrid == Some(false) {
+                "<div class=\"keys\">takes an X25519 key share without asking for the hybrid one</div>"
+            } else {
+                ""
+            };
+            format!("yes<div class=\"keys\">{}</div>{note}", esc(&r.hybrid_groups.join(", ")))
+        }
         _ => yn(r.hybrid).to_string(),
     }
+}
+
+/// The browser-like client's group, and whether the server asked it to retry first.
+fn default_cell(r: &ScanRecord) -> String {
+    let g = esc(r.default_group.as_deref().unwrap_or("\u{2013}"));
+    if r.default_retry == Some(true) { format!("{g}<div class=\"keys\">after HelloRetryRequest</div>") } else { g }
 }
 
 /// Cell class for a yes/no where `good` is the safe answer.
@@ -135,13 +152,13 @@ pub fn render(inputs: &Inputs) -> String {
 
     // Coverage number.
     let kx_reach = recs.iter().filter(|r| r.kind.has_kx() && r.reachable).count();
-    let kx_hybrid = recs.iter().filter(|r| r.kind.has_kx() && r.reachable && r.hybrid == Some(true)).count();
+    let kx_hybrid = recs.iter().filter(|r| r.kind.has_kx() && r.reachable && model::negotiates_hybrid(r)).count();
     match model::coverage(recs) {
         Some(c) => {
             let _ = writeln!(
                 h,
                 "<div class=\"hero\"><div class=\"cov\">{c:.0}<small>%</small></div>\
-                 <div class=\"covlabel\">hybrid key-exchange coverage: {kx_hybrid} of {kx_reach} reachable key-exchange targets offer X25519MLKEM768 or another ML-KEM hybrid.</div></div>\
+                 <div class=\"covlabel\">hybrid key-exchange coverage: {kx_hybrid} of {kx_reach} reachable key-exchange targets negotiate ML-KEM with a client that offers it.</div></div>\
                  <div class=\"bar\"><span style=\"width:{c:.1}%\"></span></div>"
             );
         }
@@ -187,11 +204,30 @@ pub fn render(inputs: &Inputs) -> String {
         h.push_str("</div>\n");
     }
 
+    // Support without selection.
+    let classical_pick: Vec<&ScanRecord> = recs.iter().filter(|r| model::selects_classical(r)).collect();
+    if !classical_pick.is_empty() {
+        let n = classical_pick.len();
+        let _ = write!(
+            h,
+            "<div class=\"banner\"><strong>{n} endpoint{} support{} hybrid but choose{} a classical group when the client offers both</strong>",
+            if n == 1 { "" } else { "s" },
+            if n == 1 { "s" } else { "" },
+            if n == 1 { "s" } else { "" }
+        );
+        let names: Vec<String> = classical_pick
+            .iter()
+            .map(|r| format!("<code>{}</code> ({})", esc(&r.target), esc(r.default_group.as_deref().unwrap_or(""))))
+            .collect();
+        h.push_str(&names.join(", "));
+        h.push_str("</div>\n");
+    }
+
     // Target table.
     let mut rows: Vec<&ScanRecord> = recs.iter().collect();
     rows.sort_by(|a, b| a.status.rank().cmp(&b.status.rank()).then_with(|| a.target.cmp(&b.target)));
     let _ = write!(h, "<h2>Targets ({})</h2>\n<div class=\"tablewrap\"><table class=\"rows\"><thead><tr>", rows.len());
-    for col in ["Target", "Kind", "Tag", "Status", "Hybrid", "X25519 open", "P-256 open", "TLS 1.3", "Default group", "Keys", "Fix"] {
+    for col in ["Target", "Kind", "Tag", "Status", "Hybrid", "X25519 open", "P-256 open", "TLS 1.3", "TLS 1.2", "Default group", "Keys", "Fix"] {
         let _ = write!(h, "<th>{col}</th>");
     }
     h.push_str("</tr></thead><tbody>\n");
@@ -199,14 +235,14 @@ pub fn render(inputs: &Inputs) -> String {
         let _ = writeln!(
             h,
             "<tr><td class=\"t\">{}</td><td>{}</td><td>{}</td><td><span class=\"pill s-{}\">{}</span></td>\
-             <td class=\"{}\">{}</td><td class=\"{}\">{}</td><td class=\"{}\">{}</td><td class=\"{}\">{}</td><td>{}</td><td class=\"keys\">{}</td>\
+             <td class=\"{}\">{}</td><td class=\"{}\">{}</td><td class=\"{}\">{}</td><td class=\"{}\">{}</td><td>{}</td><td>{}</td><td class=\"keys\">{}</td>\
              <td class=\"fix\">{}{}</td></tr>",
             esc(&r.target),
             esc(r.kind.as_str()),
             esc(r.tag.as_deref().unwrap_or("")),
             r.status.as_str(),
             r.status.as_str(),
-            yn_class(r.hybrid, true),
+            if model::selects_classical(r) { "bad" } else { yn_class(r.hybrid, true) },
             hybrid_cell(r),
             yn_class(r.x25519_open, false),
             yn(r.x25519_open),
@@ -214,7 +250,8 @@ pub fn render(inputs: &Inputs) -> String {
             yn(r.p256_open),
             yn_class(r.tls13, true),
             yn(r.tls13),
-            esc(r.default_group.as_deref().unwrap_or("\u{2013}")),
+            yn(r.tls12),
+            default_cell(r),
             esc(&r.keys.join(", ")),
             esc(&r.fix),
             r.error.as_deref().map(|e| format!("<div class=\"err\">{}</div>", esc(e))).unwrap_or_default(),
@@ -246,7 +283,7 @@ pub fn render(inputs: &Inputs) -> String {
         }
     }
 
-    h.push_str("<footer>Generated by qday. Red: no hybrid key exchange, or breaks for post-quantum clients, or a weak key on a key-only target. Amber: hybrid offered but classical groups or interim keys remain. Green: hybrid only, strong keys, TLS 1.3.</footer>\n");
+    h.push_str("<footer>Generated by qday. Red: no hybrid key exchange, hybrid supported but a classical group chosen when the client offers both, or breaks for post-quantum clients, or a weak key on a key-only target. Amber: hybrid offered but classical groups or interim keys remain. Green: hybrid only, strong keys, TLS 1.3.</footer>\n");
     h.push_str("</main></body></html>\n");
     h
 }
@@ -255,6 +292,25 @@ pub fn render(inputs: &Inputs) -> String {
 mod tests {
     use super::*;
     use crate::model::Kind;
+
+    #[test]
+    fn flags_support_without_selection() {
+        let mut r = ScanRecord::new("pick-classical:443", Kind::Tls, None);
+        r.reachable = true;
+        r.tls13 = Some(true);
+        r.hybrid = Some(true);
+        r.hybrid_groups = vec!["X25519MLKEM768".into()];
+        r.x25519_open = Some(true);
+        r.p256_open = Some(false);
+        r.pq_intolerant = Some(false);
+        r.default_group = Some("X25519".into());
+        r.key_grade = Some(crate::model::Grade::Strong);
+        let html = render(&Inputs { records: vec![r.finish()], findings: vec![] });
+        assert!(html.contains("1 endpoint supports hybrid but chooses a classical group"), "{html}");
+        assert!(html.contains("<code>pick-classical:443</code> (X25519)"));
+        assert!(html.contains("supported, not chosen"));
+        assert!(html.contains("0 of 1 reachable key-exchange targets negotiate ML-KEM"));
+    }
 
     #[test]
     fn escapes_and_sorts() {
