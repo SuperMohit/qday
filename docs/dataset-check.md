@@ -34,7 +34,7 @@ Before this version, qday:
 - missed SecP384r1MLKEM1024, so KX-14 and KX-16 scanned as not hybrid (4 wrong answers);
 - tested only the first ML-KEM group it found, and recorded neither TLS 1.2 nor retries (108 abstentions).
 
-The two remaining misses are on PV-01, which speaks only TLS 1.2. The dataset's browser-like client offers only TLS 1.3, so it records a failure, and the retry question becomes not applicable. qday's browser-like client also offers TLS 1.2, as browsers do, so it records the classical group the server picks. qday keeps this behaviour on purpose.
+The two remaining misses are on PV-01, which speaks only TLS 1.2. The dataset's browser-like client offers only TLS 1.3, so it records a failure, and the retry question becomes not applicable. qday's browser-like client also offers TLS 1.2, as browsers do, so it records the classical group the server picks. qday keeps this behaviour on purpose. The mapping in `tests/dataset/answers.py` has since been changed to allow for it, so `run.sh` now prints 192 right; see [Self-check](#self-check-with-the-datasets-own-lab-and-checker).
 
 ### By question
 
@@ -77,6 +77,24 @@ No endpoint is green. The lab certificate is P-256, which qday grades as a weak 
 | RT-03-fixed | `DEFAULT` | 1.3 | amber | X25519MLKEM768 | X25519MLKEM768 | 12/12 |
 
 The red endpoints with ML-KEM (KX-03, KX-05, KX-13, KX-14, KX-15, RT-02) support a post-quantum group, but a browser-like client still gets a classical one. Before this version, qday graded KX-03, KX-05, KX-13, KX-15 and RT-02 amber. It graded KX-14 and KX-16 red as not hybrid; KX-16 is now amber, since its only group is ML-KEM but qday can't read its certificate.
+
+## Self-check with the dataset's own lab and checker
+
+On 10 December 2026 qday was also run the way the dataset documents: its published lab image (`ghcr.io/securagenai/pqc-tls-lab:2.0.0`, OpenSSL 3.5.7), its calibration endpoints first, then `make selfcheck TRUTH=v2`.
+
+| Accuracy answers (9 questions, 16 endpoints) | Count |
+|---|---:|
+| Correct | 140 |
+| Wrong | 0 |
+| Abstained | 0 |
+| `descriptive_only` | 4 |
+
+The four `descriptive_only` answers agree with the ground truth, but rest on a HelloRetryRequest rather than a completed handshake (SecP384r1MLKEM1024, on KX-14 and KX-16). All 16 `retry_behaviour` answers are correct. The 32 answers to the two browser-like questions also agree, but the checker marks them `unlinked`, because no captured handshake supports them, and doesn't count them.
+
+- **Answers file:** [`dataset-check/qday-answers-v2.json`](dataset-check/qday-answers-v2.json), SHA-256 `640181a434b07b5b1f4718c272a50fd9458e52f819adab46f26fcb4f7c3bc6c3`. To check it, run `make selfcheck TRUTH=v2 INPUT=<path to the file>` in the dataset repository.
+- **Mapping:** `tests/dataset/answers.py` turns a qday scan into those answers, and `tests/dataset/calibrate.py` checks it on CAL-01 to CAL-04. Calibration changed the mapping, not qday: the dataset's browser-like client offers only TLS 1.3 with X25519MLKEM768, X25519 and P-256, while qday's also offers TLS 1.2 and P-384. A server without TLS 1.3 now maps to `fail`, and a group the dataset's client doesn't offer maps to no answer.
+- **Not a blind result:** the mapping was fixed before the scored run, but it was written with the ground truth visible.
+- **Known error in the mapping:** it counts MLKEM512 towards `any_pq_pure_supported`, which the dataset defines as MLKEM768 or MLKEM1024. None of the 16 endpoints uses MLKEM512, so these results aren't affected.
 
 ## Limits
 

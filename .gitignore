@@ -6,3 +6,4 @@
 *.pcap
 *.pcapng
 keys.log
+__pycache__/
