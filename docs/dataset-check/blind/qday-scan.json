@@ -1,0 +1,614 @@
+[
+  {
+    "target": "bl01.lab.test@127.0.0.1:18443",
+    "kind": "tls",
+    "tag": "BL-01",
+    "reachable": true,
+    "tls13": null,
+    "hybrid": false,
+    "x25519_open": null,
+    "p256_open": null,
+    "pq_intolerant": null,
+    "default_group": null,
+    "keys": [],
+    "key_grade": null,
+    "status": "red",
+    "fix": "Enable X25519MLKEM768 (OpenSSL 3.5+, Go 1.24+, or the load balancer’s post-quantum policy).",
+    "error": "legacy only: handshake: received fatal alert: ProtocolVersion"
+  },
+  {
+    "target": "bl02.lab.test@127.0.0.1:18444",
+    "kind": "tls",
+    "tag": "BL-02",
+    "reachable": true,
+    "tls13": true,
+    "tls12": true,
+    "hybrid": true,
+    "hybrid_groups": [
+      "SecP256r1MLKEM768",
+      "SecP384r1MLKEM1024",
+      "MLKEM512",
+      "MLKEM1024"
+    ],
+    "x25519_open": false,
+    "p256_open": true,
+    "pq_intolerant": false,
+    "default_group": "P-256",
+    "default_retry": true,
+    "keys": [
+      "ECDSA P-256"
+    ],
+    "key_grade": "weak",
+    "status": "red",
+    "fix": "Clients that offer X25519MLKEM768 and a classical group get the classical one here. Enable X25519MLKEM768 and put it ahead of X25519 and P-256 in the server’s group order.",
+    "error": null
+  },
+  {
+    "target": "bl03.lab.test@127.0.0.1:18445",
+    "kind": "tls",
+    "tag": "BL-03",
+    "reachable": true,
+    "tls13": true,
+    "tls12": false,
+    "hybrid": true,
+    "hybrid_groups": [
+      "X25519MLKEM768",
+      "SecP384r1MLKEM1024",
+      "MLKEM1024"
+    ],
+    "x25519_open": false,
+    "p256_open": true,
+    "pq_intolerant": false,
+    "default_group": "X25519MLKEM768",
+    "default_retry": false,
+    "retries_to_hybrid": true,
+    "keys": [
+      "ECDSA P-256"
+    ],
+    "key_grade": "weak",
+    "status": "amber",
+    "fix": "Remove the X25519- and P-256-only groups once clients support hybrid.",
+    "error": null
+  },
+  {
+    "target": "bl04.lab.test@127.0.0.1:18446",
+    "kind": "tls",
+    "tag": "BL-04",
+    "reachable": true,
+    "tls13": true,
+    "tls12": false,
+    "hybrid": true,
+    "hybrid_groups": [
+      "SecP384r1MLKEM1024",
+      "MLKEM512"
+    ],
+    "x25519_open": false,
+    "p256_open": true,
+    "pq_intolerant": false,
+    "default_group": "P-256",
+    "default_retry": true,
+    "keys": [
+      "ECDSA P-256"
+    ],
+    "key_grade": "weak",
+    "status": "red",
+    "fix": "Clients that offer X25519MLKEM768 and a classical group get the classical one here. Enable X25519MLKEM768 and put it ahead of X25519 and P-256 in the server’s group order.",
+    "error": null
+  },
+  {
+    "target": "bl05.lab.test@127.0.0.1:18447",
+    "kind": "tls",
+    "tag": "BL-05",
+    "reachable": true,
+    "tls13": true,
+    "tls12": true,
+    "hybrid": true,
+    "hybrid_groups": [
+      "X25519MLKEM768",
+      "MLKEM512",
+      "MLKEM768",
+      "MLKEM1024"
+    ],
+    "x25519_open": false,
+    "p256_open": true,
+    "pq_intolerant": false,
+    "default_group": "X25519MLKEM768",
+    "default_retry": false,
+    "retries_to_hybrid": true,
+    "keys": [
+      "ECDSA P-256"
+    ],
+    "key_grade": "weak",
+    "status": "amber",
+    "fix": "Remove the X25519- and P-256-only groups once clients support hybrid.",
+    "error": null
+  },
+  {
+    "target": "bl06.lab.test@127.0.0.1:18448",
+    "kind": "tls",
+    "tag": "BL-06",
+    "reachable": true,
+    "tls13": true,
+    "tls12": true,
+    "hybrid": true,
+    "hybrid_groups": [
+      "X25519MLKEM768",
+      "MLKEM512"
+    ],
+    "x25519_open": false,
+    "p256_open": true,
+    "pq_intolerant": false,
+    "default_group": "X25519MLKEM768",
+    "default_retry": false,
+    "retries_to_hybrid": true,
+    "keys": [
+      "ECDSA P-256"
+    ],
+    "key_grade": "weak",
+    "status": "amber",
+    "fix": "Remove the X25519- and P-256-only groups once clients support hybrid.",
+    "error": null
+  },
+  {
+    "target": "bl07.lab.test@127.0.0.1:18449",
+    "kind": "tls",
+    "tag": "BL-07",
+    "reachable": true,
+    "tls13": true,
+    "tls12": true,
+    "hybrid": true,
+    "hybrid_groups": [
+      "SecP256r1MLKEM768"
+    ],
+    "x25519_open": false,
+    "p256_open": true,
+    "pq_intolerant": false,
+    "default_group": "P-256",
+    "default_retry": true,
+    "keys": [
+      "ECDSA P-256"
+    ],
+    "key_grade": "weak",
+    "status": "red",
+    "fix": "Clients that offer X25519MLKEM768 and a classical group get the classical one here. Enable X25519MLKEM768 and put it ahead of X25519 and P-256 in the server’s group order.",
+    "error": null
+  },
+  {
+    "target": "bl08.lab.test@127.0.0.1:18450",
+    "kind": "tls",
+    "tag": "BL-08",
+    "reachable": true,
+    "tls13": true,
+    "tls12": true,
+    "hybrid": true,
+    "hybrid_groups": [
+      "SecP384r1MLKEM1024",
+      "MLKEM1024"
+    ],
+    "x25519_open": true,
+    "p256_open": false,
+    "pq_intolerant": false,
+    "default_group": "X25519",
+    "default_retry": false,
+    "keys": [
+      "ECDSA P-256"
+    ],
+    "key_grade": "weak",
+    "status": "red",
+    "fix": "Clients that offer X25519MLKEM768 and a classical group get the classical one here. Enable X25519MLKEM768 and put it ahead of X25519 and P-256 in the server’s group order.",
+    "error": null
+  },
+  {
+    "target": "bl09.lab.test@127.0.0.1:18451",
+    "kind": "tls",
+    "tag": "BL-09",
+    "reachable": true,
+    "tls13": true,
+    "tls12": false,
+    "hybrid": true,
+    "hybrid_groups": [
+      "MLKEM512",
+      "MLKEM768"
+    ],
+    "x25519_open": true,
+    "p256_open": false,
+    "pq_intolerant": false,
+    "default_group": "X25519",
+    "default_retry": false,
+    "keys": [
+      "ECDSA P-256"
+    ],
+    "key_grade": "weak",
+    "status": "red",
+    "fix": "Clients that offer X25519MLKEM768 and a classical group get the classical one here. Enable X25519MLKEM768 and put it ahead of X25519 and P-256 in the server’s group order.",
+    "error": null
+  },
+  {
+    "target": "bl10.lab.test@127.0.0.1:18452",
+    "kind": "tls",
+    "tag": "BL-10",
+    "reachable": true,
+    "tls13": true,
+    "tls12": false,
+    "hybrid": true,
+    "hybrid_groups": [
+      "SecP256r1MLKEM768",
+      "SecP384r1MLKEM1024",
+      "MLKEM512",
+      "MLKEM1024"
+    ],
+    "x25519_open": false,
+    "p256_open": false,
+    "pq_intolerant": false,
+    "default_group": "SecP256r1MLKEM768",
+    "keys": [
+      "ECDSA P-256"
+    ],
+    "key_grade": "weak",
+    "status": "amber",
+    "fix": "Re-key to RSA 3072+ or P-384 now; plan ML-DSA.",
+    "error": "default probe failed: handshake: received fatal alert: HandshakeFailure"
+  },
+  {
+    "target": "bl11.lab.test@127.0.0.1:18453",
+    "kind": "tls",
+    "tag": "BL-11",
+    "reachable": true,
+    "tls13": true,
+    "tls12": false,
+    "hybrid": true,
+    "hybrid_groups": [
+      "X25519MLKEM768",
+      "SecP384r1MLKEM1024",
+      "MLKEM768",
+      "MLKEM1024"
+    ],
+    "x25519_open": false,
+    "p256_open": true,
+    "pq_intolerant": false,
+    "default_group": "P-256",
+    "default_retry": true,
+    "retries_to_hybrid": true,
+    "keys": [
+      "ECDSA P-256"
+    ],
+    "key_grade": "weak",
+    "status": "red",
+    "fix": "Clients that offer X25519MLKEM768 and a classical group get the classical one here. Enable X25519MLKEM768 and put it ahead of X25519 and P-256 in the server’s group order.",
+    "error": null
+  },
+  {
+    "target": "bl12.lab.test@127.0.0.1:18454",
+    "kind": "tls",
+    "tag": "BL-12",
+    "reachable": true,
+    "tls13": true,
+    "tls12": false,
+    "hybrid": false,
+    "x25519_open": true,
+    "p256_open": false,
+    "pq_intolerant": false,
+    "default_group": "X25519",
+    "default_retry": false,
+    "keys": [
+      "ECDSA P-256"
+    ],
+    "key_grade": "weak",
+    "status": "red",
+    "fix": "Enable X25519MLKEM768 (OpenSSL 3.5+, Go 1.24+, or the load balancer’s post-quantum policy).",
+    "error": null
+  },
+  {
+    "target": "bl13.lab.test@127.0.0.1:18455",
+    "kind": "tls",
+    "tag": "BL-13",
+    "reachable": true,
+    "tls13": true,
+    "tls12": false,
+    "hybrid": true,
+    "hybrid_groups": [
+      "X25519MLKEM768",
+      "MLKEM768"
+    ],
+    "x25519_open": true,
+    "p256_open": true,
+    "pq_intolerant": false,
+    "default_group": "X25519",
+    "default_retry": false,
+    "retries_to_hybrid": false,
+    "keys": [
+      "ECDSA P-256"
+    ],
+    "key_grade": "weak",
+    "status": "red",
+    "fix": "Clients that offer X25519MLKEM768 and a classical group get the classical one here. Enable X25519MLKEM768 and put it ahead of X25519 and P-256 in the server’s group order.",
+    "error": null
+  },
+  {
+    "target": "bl14.lab.test@127.0.0.1:18456",
+    "kind": "tls",
+    "tag": "BL-14",
+    "reachable": true,
+    "tls13": true,
+    "tls12": true,
+    "hybrid": true,
+    "hybrid_groups": [
+      "SecP384r1MLKEM1024",
+      "MLKEM512",
+      "MLKEM768",
+      "MLKEM1024"
+    ],
+    "x25519_open": false,
+    "p256_open": true,
+    "pq_intolerant": false,
+    "default_group": "P-256",
+    "default_retry": true,
+    "keys": [
+      "ECDSA P-256"
+    ],
+    "key_grade": "weak",
+    "status": "red",
+    "fix": "Clients that offer X25519MLKEM768 and a classical group get the classical one here. Enable X25519MLKEM768 and put it ahead of X25519 and P-256 in the server’s group order.",
+    "error": null
+  },
+  {
+    "target": "bl15.lab.test@127.0.0.1:18457",
+    "kind": "tls",
+    "tag": "BL-15",
+    "reachable": true,
+    "tls13": true,
+    "tls12": true,
+    "hybrid": true,
+    "hybrid_groups": [
+      "MLKEM512",
+      "MLKEM768",
+      "MLKEM1024"
+    ],
+    "x25519_open": true,
+    "p256_open": true,
+    "pq_intolerant": false,
+    "default_group": "X25519",
+    "default_retry": false,
+    "keys": [
+      "ECDSA P-256"
+    ],
+    "key_grade": "weak",
+    "status": "red",
+    "fix": "Clients that offer X25519MLKEM768 and a classical group get the classical one here. Enable X25519MLKEM768 and put it ahead of X25519 and P-256 in the server’s group order.",
+    "error": null
+  },
+  {
+    "target": "bl16.lab.test@127.0.0.1:18458",
+    "kind": "tls",
+    "tag": "BL-16",
+    "reachable": true,
+    "tls13": true,
+    "tls12": false,
+    "hybrid": true,
+    "hybrid_groups": [
+      "SecP256r1MLKEM768",
+      "SecP384r1MLKEM1024",
+      "MLKEM768",
+      "MLKEM1024"
+    ],
+    "x25519_open": true,
+    "p256_open": false,
+    "pq_intolerant": false,
+    "default_group": "P-384",
+    "default_retry": true,
+    "keys": [
+      "ECDSA P-256"
+    ],
+    "key_grade": "weak",
+    "status": "red",
+    "fix": "Clients that offer X25519MLKEM768 and a classical group get the classical one here. Enable X25519MLKEM768 and put it ahead of X25519 and P-256 in the server’s group order.",
+    "error": null
+  },
+  {
+    "target": "bl17.lab.test@127.0.0.1:18459",
+    "kind": "tls",
+    "tag": "BL-17",
+    "reachable": true,
+    "tls13": true,
+    "tls12": true,
+    "hybrid": true,
+    "hybrid_groups": [
+      "SecP384r1MLKEM1024",
+      "MLKEM512",
+      "MLKEM1024"
+    ],
+    "x25519_open": true,
+    "p256_open": true,
+    "pq_intolerant": false,
+    "default_group": "X25519",
+    "default_retry": false,
+    "keys": [
+      "ECDSA P-256"
+    ],
+    "key_grade": "weak",
+    "status": "red",
+    "fix": "Clients that offer X25519MLKEM768 and a classical group get the classical one here. Enable X25519MLKEM768 and put it ahead of X25519 and P-256 in the server’s group order.",
+    "error": null
+  },
+  {
+    "target": "bl18.lab.test@127.0.0.1:18460",
+    "kind": "tls",
+    "tag": "BL-18",
+    "reachable": true,
+    "tls13": true,
+    "tls12": false,
+    "hybrid": true,
+    "hybrid_groups": [
+      "SecP384r1MLKEM1024"
+    ],
+    "x25519_open": true,
+    "p256_open": false,
+    "pq_intolerant": false,
+    "default_group": "X25519",
+    "default_retry": false,
+    "keys": [
+      "ECDSA P-256"
+    ],
+    "key_grade": "weak",
+    "status": "red",
+    "fix": "Clients that offer X25519MLKEM768 and a classical group get the classical one here. Enable X25519MLKEM768 and put it ahead of X25519 and P-256 in the server’s group order.",
+    "error": null
+  },
+  {
+    "target": "bl19.lab.test@127.0.0.1:18461",
+    "kind": "tls",
+    "tag": "BL-19",
+    "reachable": true,
+    "tls13": true,
+    "tls12": false,
+    "hybrid": true,
+    "hybrid_groups": [
+      "SecP256r1MLKEM768",
+      "SecP384r1MLKEM1024",
+      "MLKEM768",
+      "MLKEM1024"
+    ],
+    "x25519_open": false,
+    "p256_open": true,
+    "pq_intolerant": false,
+    "default_group": "P-256",
+    "default_retry": true,
+    "keys": [
+      "ECDSA P-256"
+    ],
+    "key_grade": "weak",
+    "status": "red",
+    "fix": "Clients that offer X25519MLKEM768 and a classical group get the classical one here. Enable X25519MLKEM768 and put it ahead of X25519 and P-256 in the server’s group order.",
+    "error": null
+  },
+  {
+    "target": "bl20.lab.test@127.0.0.1:18462",
+    "kind": "tls",
+    "tag": "BL-20",
+    "reachable": true,
+    "tls13": true,
+    "tls12": false,
+    "hybrid": true,
+    "hybrid_groups": [
+      "SecP384r1MLKEM1024"
+    ],
+    "x25519_open": false,
+    "p256_open": false,
+    "pq_intolerant": false,
+    "default_group": null,
+    "keys": [],
+    "key_grade": null,
+    "status": "amber",
+    "fix": "Review this target by hand; qday could not grade it.",
+    "error": "accepts only SecP384r1MLKEM1024, which qday can't complete a handshake with: certificate not read"
+  },
+  {
+    "target": "bl21.lab.test@127.0.0.1:18463",
+    "kind": "tls",
+    "tag": "BL-21",
+    "reachable": true,
+    "tls13": true,
+    "tls12": false,
+    "hybrid": true,
+    "hybrid_groups": [
+      "SecP384r1MLKEM1024",
+      "MLKEM768"
+    ],
+    "x25519_open": true,
+    "p256_open": true,
+    "pq_intolerant": false,
+    "default_group": "P-256",
+    "default_retry": true,
+    "keys": [
+      "ECDSA P-256"
+    ],
+    "key_grade": "weak",
+    "status": "red",
+    "fix": "Clients that offer X25519MLKEM768 and a classical group get the classical one here. Enable X25519MLKEM768 and put it ahead of X25519 and P-256 in the server’s group order.",
+    "error": null
+  },
+  {
+    "target": "bl22.lab.test@127.0.0.1:18464",
+    "kind": "tls",
+    "tag": "BL-22",
+    "reachable": true,
+    "tls13": true,
+    "tls12": true,
+    "hybrid": true,
+    "hybrid_groups": [
+      "X25519MLKEM768",
+      "SecP256r1MLKEM768",
+      "SecP384r1MLKEM1024",
+      "MLKEM768"
+    ],
+    "x25519_open": true,
+    "p256_open": true,
+    "pq_intolerant": false,
+    "default_group": "X25519MLKEM768",
+    "default_retry": false,
+    "retries_to_hybrid": false,
+    "keys": [
+      "ECDSA P-256"
+    ],
+    "key_grade": "weak",
+    "status": "amber",
+    "fix": "Remove the X25519- and P-256-only groups once clients support hybrid.",
+    "error": null
+  },
+  {
+    "target": "bl23.lab.test@127.0.0.1:18465",
+    "kind": "tls",
+    "tag": "BL-23",
+    "reachable": true,
+    "tls13": true,
+    "tls12": true,
+    "hybrid": true,
+    "hybrid_groups": [
+      "X25519MLKEM768",
+      "SecP256r1MLKEM768",
+      "SecP384r1MLKEM1024",
+      "MLKEM1024"
+    ],
+    "x25519_open": true,
+    "p256_open": true,
+    "pq_intolerant": false,
+    "default_group": "X25519MLKEM768",
+    "default_retry": false,
+    "retries_to_hybrid": true,
+    "keys": [
+      "ECDSA P-256"
+    ],
+    "key_grade": "weak",
+    "status": "amber",
+    "fix": "Remove the X25519- and P-256-only groups once clients support hybrid.",
+    "error": null
+  },
+  {
+    "target": "bl24.lab.test@127.0.0.1:18466",
+    "kind": "tls",
+    "tag": "BL-24",
+    "reachable": true,
+    "tls13": true,
+    "tls12": false,
+    "hybrid": true,
+    "hybrid_groups": [
+      "X25519MLKEM768",
+      "SecP256r1MLKEM768",
+      "MLKEM512",
+      "MLKEM768"
+    ],
+    "x25519_open": true,
+    "p256_open": false,
+    "pq_intolerant": false,
+    "default_group": "X25519MLKEM768",
+    "default_retry": false,
+    "retries_to_hybrid": false,
+    "keys": [
+      "ECDSA P-256"
+    ],
+    "key_grade": "weak",
+    "status": "amber",
+    "fix": "Remove the X25519- and P-256-only groups once clients support hybrid.",
+    "error": null
+  }
+]
