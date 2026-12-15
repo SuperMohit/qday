@@ -1,0 +1,29 @@
+# Local folder names shortened to work: and dataset: for publication. Times are from the author's machine.
+pre-registered 2026-12-10T16:59:47Z, before any blind endpoint exists
+24f6efacf67ff69b78f573283bdb499cfe3c51ce5002374e0c36bcc62d331f55  tests/dataset/answers.py
+f5cbfdb19e56f7d611fbb122e1393468011d9e3b145baa2d429a1b78db7048d8  target/release/qday
+6d650fb754f5f05c421fe136613b227a6549341f4c70f01012b6cebfd9ef7c6b  work:blind.py
+7f300bd4134db417a8122ca8cb6305e4f2542d5cdfc8543957c8d5d669919679  work:sandbox.py
+85c195e526c36ea06e0a9b9f450b9a5e574d310d60774dc118a2f766fac11cfe  dataset:tools/selfcheck_v2.py
+5d6df31eef3171178aa12be5418ff8fdb288e8bb54d686e34f1af371ebaefddd  dataset:tools/v2_semantics.py
+06a68172edad48c5a91062094dc2cc0efcd77c6414ac6fc3e7cff991bb3491e6  dataset:tools/client_obs.py
+70d831d25f0b13e0b515c626a4136943435e55c05a94e5371dbeca12c3cecacd  dataset:tools/verify.py
+qday version: qday 0.1.0
+plan: 24 random endpoints; control = their 16 scored endpoints must reproduce published truth exactly; qday answers locked before blind truth is measured; scored by their selfcheck_v2.report
+24 sealed endpoints; sealed-set sha256 d00112a91e3fe44609d447cd73171c21ec991e3b2d0abcfc4bfbf575f3f2866a
+amended 2026-12-10T17:25:32Z, before blind truth or qday's blind scan: their ground-truth schema requires 2 agreeing executions (label_sha256 minItems 2), so record 2 executions x 3 runs; control execution 1 kept
+3fa0802d2802c0b52f86ee77a7369e6a7bd30d1d4203a3296a579e051beccf03  work:blind.py
+dedb8cdc27d4e0a35b2b59fd44e8bda04cb692da6f54f8bb6c1b293c83e1aa52  work:sandbox.py
+answers locked 2026-12-10T17:27:14Z, before any blind truth was measured
+6dcd384fb80e79a32f0e5f75dc0e025d4d80a2e623175902aafdd91078ad4a8c  work:run/qday/scan.json
+aff3bca9ecb918ee220c7cb333f4a5dcc8889e2f619ec5b9b4c3f844ec4e0a2f  work:run/qday/answers.json
+6677068773a541682a9748082844f300e2f9abb98bf63db83afeec1490697a13  work:run/sealed/out/truth.json
+[restored: this entry was lost with the scratch folder and re-entered on 2026-12-15 from the session record]
+full-method rerun 2026-12-11T07:12:05Z: same 24 sealed endpoints, qday answers unchanged (answers.json sha256 aff3bca9ecb918ee220c7cb333f4a5dcc8889e2f619ec5b9b4c3f844ec4e0a2f); answer key rebuilt with their matrix.collect (OpenSSL + Go, 3 runs, pcap + tshark) and verify.main, 2 executions
+81cbb206c794d8dbf209f6a95efff37c4a19b77dc7ec83df76a096932e30c5b4  work:full.py
+a727c634e73ca52fae80d9872ac1d46d1e87aec3471572c2f463b5919dacae51  work:sandbox.py
+[end of restored entry]
+resumed 2026-12-15T05:22:12Z after a full disk and a reboot wiped the scratch folder: sealed-set hash and answers.json hash re-verified unchanged; dataset re-downloaded (zip sha256 94f62cf2...); lab certificates regenerated; OpenSSL-only recordings taken again as verify's expected values
+full method finished 2026-12-15T06:28:25Z: 3600 captured handshakes, 720 of 720 labels confirmed; control 192 of 192; blind key identical to the OpenSSL-only key, 288 of 288; qday's locked answers scored again
+28cd62e9b2b7edde7155573f1fbb2fafbecb00984bb66b16967e869cc85c2a56  work:run/fullkey/out/blind-truth.json
+aff3bca9ecb918ee220c7cb333f4a5dcc8889e2f619ec5b9b4c3f844ec4e0a2f  work:run/fullkey/answers.json

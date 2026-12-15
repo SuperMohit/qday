@@ -1,0 +1,1451 @@
+{
+ "tool": {
+  "name": "qday",
+  "version": "0.1.0",
+  "invocation": "qday scan --endpoints endpoints.txt --out results.json; answers mapped by qday tests/dataset/answers.py"
+ },
+ "answers": [
+  {
+   "endpoint": "BL-01",
+   "question": "x25519mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-01",
+   "question": "secp256r1mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-01",
+   "question": "secp384r1mlkem1024_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-01",
+   "question": "mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-01",
+   "question": "mlkem1024_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-01",
+   "question": "any_hybrid_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-01",
+   "question": "any_pq_pure_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-01",
+   "question": "browser_like_outcome",
+   "answer": "fail"
+  },
+  {
+   "endpoint": "BL-01",
+   "question": "classical_forced_by_hrr",
+   "answer": "not_applicable"
+  },
+  {
+   "endpoint": "BL-01",
+   "question": "retry_behaviour",
+   "answer": "not_applicable"
+  },
+  {
+   "endpoint": "BL-02",
+   "question": "x25519mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-02",
+   "question": "secp256r1mlkem768_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-02",
+   "question": "secp384r1mlkem1024_supported",
+   "answer": "yes",
+   "kind": "descriptive_only"
+  },
+  {
+   "endpoint": "BL-02",
+   "question": "mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-02",
+   "question": "mlkem1024_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-02",
+   "question": "any_hybrid_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-02",
+   "question": "any_pq_pure_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-02",
+   "question": "tls12_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-02",
+   "question": "tls13_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-02",
+   "question": "browser_like_outcome",
+   "answer": "classical"
+  },
+  {
+   "endpoint": "BL-02",
+   "question": "classical_forced_by_hrr",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-02",
+   "question": "retry_behaviour",
+   "answer": "not_applicable"
+  },
+  {
+   "endpoint": "BL-03",
+   "question": "x25519mlkem768_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-03",
+   "question": "secp256r1mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-03",
+   "question": "secp384r1mlkem1024_supported",
+   "answer": "yes",
+   "kind": "descriptive_only"
+  },
+  {
+   "endpoint": "BL-03",
+   "question": "mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-03",
+   "question": "mlkem1024_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-03",
+   "question": "any_hybrid_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-03",
+   "question": "any_pq_pure_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-03",
+   "question": "tls12_handshake_succeeds",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-03",
+   "question": "tls13_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-03",
+   "question": "browser_like_outcome",
+   "answer": "hybrid"
+  },
+  {
+   "endpoint": "BL-03",
+   "question": "classical_forced_by_hrr",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-03",
+   "question": "retry_behaviour",
+   "answer": "retries_to_hybrid"
+  },
+  {
+   "endpoint": "BL-04",
+   "question": "x25519mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-04",
+   "question": "secp256r1mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-04",
+   "question": "secp384r1mlkem1024_supported",
+   "answer": "yes",
+   "kind": "descriptive_only"
+  },
+  {
+   "endpoint": "BL-04",
+   "question": "mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-04",
+   "question": "mlkem1024_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-04",
+   "question": "any_hybrid_supported",
+   "answer": "yes",
+   "kind": "descriptive_only"
+  },
+  {
+   "endpoint": "BL-04",
+   "question": "any_pq_pure_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-04",
+   "question": "tls12_handshake_succeeds",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-04",
+   "question": "tls13_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-04",
+   "question": "browser_like_outcome",
+   "answer": "classical"
+  },
+  {
+   "endpoint": "BL-04",
+   "question": "classical_forced_by_hrr",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-04",
+   "question": "retry_behaviour",
+   "answer": "not_applicable"
+  },
+  {
+   "endpoint": "BL-05",
+   "question": "x25519mlkem768_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-05",
+   "question": "secp256r1mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-05",
+   "question": "secp384r1mlkem1024_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-05",
+   "question": "mlkem768_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-05",
+   "question": "mlkem1024_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-05",
+   "question": "any_hybrid_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-05",
+   "question": "any_pq_pure_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-05",
+   "question": "tls12_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-05",
+   "question": "tls13_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-05",
+   "question": "browser_like_outcome",
+   "answer": "hybrid"
+  },
+  {
+   "endpoint": "BL-05",
+   "question": "classical_forced_by_hrr",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-05",
+   "question": "retry_behaviour",
+   "answer": "retries_to_hybrid"
+  },
+  {
+   "endpoint": "BL-06",
+   "question": "x25519mlkem768_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-06",
+   "question": "secp256r1mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-06",
+   "question": "secp384r1mlkem1024_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-06",
+   "question": "mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-06",
+   "question": "mlkem1024_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-06",
+   "question": "any_hybrid_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-06",
+   "question": "any_pq_pure_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-06",
+   "question": "tls12_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-06",
+   "question": "tls13_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-06",
+   "question": "browser_like_outcome",
+   "answer": "hybrid"
+  },
+  {
+   "endpoint": "BL-06",
+   "question": "classical_forced_by_hrr",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-06",
+   "question": "retry_behaviour",
+   "answer": "retries_to_hybrid"
+  },
+  {
+   "endpoint": "BL-07",
+   "question": "x25519mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-07",
+   "question": "secp256r1mlkem768_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-07",
+   "question": "secp384r1mlkem1024_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-07",
+   "question": "mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-07",
+   "question": "mlkem1024_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-07",
+   "question": "any_hybrid_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-07",
+   "question": "any_pq_pure_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-07",
+   "question": "tls12_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-07",
+   "question": "tls13_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-07",
+   "question": "browser_like_outcome",
+   "answer": "classical"
+  },
+  {
+   "endpoint": "BL-07",
+   "question": "classical_forced_by_hrr",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-07",
+   "question": "retry_behaviour",
+   "answer": "not_applicable"
+  },
+  {
+   "endpoint": "BL-08",
+   "question": "x25519mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-08",
+   "question": "secp256r1mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-08",
+   "question": "secp384r1mlkem1024_supported",
+   "answer": "yes",
+   "kind": "descriptive_only"
+  },
+  {
+   "endpoint": "BL-08",
+   "question": "mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-08",
+   "question": "mlkem1024_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-08",
+   "question": "any_hybrid_supported",
+   "answer": "yes",
+   "kind": "descriptive_only"
+  },
+  {
+   "endpoint": "BL-08",
+   "question": "any_pq_pure_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-08",
+   "question": "tls12_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-08",
+   "question": "tls13_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-08",
+   "question": "browser_like_outcome",
+   "answer": "classical"
+  },
+  {
+   "endpoint": "BL-08",
+   "question": "classical_forced_by_hrr",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-08",
+   "question": "retry_behaviour",
+   "answer": "not_applicable"
+  },
+  {
+   "endpoint": "BL-09",
+   "question": "x25519mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-09",
+   "question": "secp256r1mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-09",
+   "question": "secp384r1mlkem1024_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-09",
+   "question": "mlkem768_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-09",
+   "question": "mlkem1024_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-09",
+   "question": "any_hybrid_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-09",
+   "question": "any_pq_pure_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-09",
+   "question": "tls12_handshake_succeeds",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-09",
+   "question": "tls13_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-09",
+   "question": "browser_like_outcome",
+   "answer": "classical"
+  },
+  {
+   "endpoint": "BL-09",
+   "question": "classical_forced_by_hrr",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-09",
+   "question": "retry_behaviour",
+   "answer": "not_applicable"
+  },
+  {
+   "endpoint": "BL-10",
+   "question": "x25519mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-10",
+   "question": "secp256r1mlkem768_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-10",
+   "question": "secp384r1mlkem1024_supported",
+   "answer": "yes",
+   "kind": "descriptive_only"
+  },
+  {
+   "endpoint": "BL-10",
+   "question": "mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-10",
+   "question": "mlkem1024_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-10",
+   "question": "any_hybrid_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-10",
+   "question": "any_pq_pure_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-10",
+   "question": "tls12_handshake_succeeds",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-10",
+   "question": "tls13_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-10",
+   "question": "browser_like_outcome",
+   "answer": "fail"
+  },
+  {
+   "endpoint": "BL-10",
+   "question": "classical_forced_by_hrr",
+   "answer": "not_applicable"
+  },
+  {
+   "endpoint": "BL-10",
+   "question": "retry_behaviour",
+   "answer": "not_applicable"
+  },
+  {
+   "endpoint": "BL-11",
+   "question": "x25519mlkem768_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-11",
+   "question": "secp256r1mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-11",
+   "question": "secp384r1mlkem1024_supported",
+   "answer": "yes",
+   "kind": "descriptive_only"
+  },
+  {
+   "endpoint": "BL-11",
+   "question": "mlkem768_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-11",
+   "question": "mlkem1024_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-11",
+   "question": "any_hybrid_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-11",
+   "question": "any_pq_pure_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-11",
+   "question": "tls12_handshake_succeeds",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-11",
+   "question": "tls13_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-11",
+   "question": "browser_like_outcome",
+   "answer": "classical"
+  },
+  {
+   "endpoint": "BL-11",
+   "question": "classical_forced_by_hrr",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-11",
+   "question": "retry_behaviour",
+   "answer": "retries_to_hybrid"
+  },
+  {
+   "endpoint": "BL-12",
+   "question": "x25519mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-12",
+   "question": "secp256r1mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-12",
+   "question": "secp384r1mlkem1024_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-12",
+   "question": "mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-12",
+   "question": "mlkem1024_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-12",
+   "question": "any_hybrid_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-12",
+   "question": "any_pq_pure_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-12",
+   "question": "tls12_handshake_succeeds",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-12",
+   "question": "tls13_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-12",
+   "question": "browser_like_outcome",
+   "answer": "classical"
+  },
+  {
+   "endpoint": "BL-12",
+   "question": "classical_forced_by_hrr",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-12",
+   "question": "retry_behaviour",
+   "answer": "not_applicable"
+  },
+  {
+   "endpoint": "BL-13",
+   "question": "x25519mlkem768_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-13",
+   "question": "secp256r1mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-13",
+   "question": "secp384r1mlkem1024_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-13",
+   "question": "mlkem768_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-13",
+   "question": "mlkem1024_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-13",
+   "question": "any_hybrid_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-13",
+   "question": "any_pq_pure_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-13",
+   "question": "tls12_handshake_succeeds",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-13",
+   "question": "tls13_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-13",
+   "question": "browser_like_outcome",
+   "answer": "classical"
+  },
+  {
+   "endpoint": "BL-13",
+   "question": "classical_forced_by_hrr",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-13",
+   "question": "retry_behaviour",
+   "answer": "accepts_classical_share"
+  },
+  {
+   "endpoint": "BL-14",
+   "question": "x25519mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-14",
+   "question": "secp256r1mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-14",
+   "question": "secp384r1mlkem1024_supported",
+   "answer": "yes",
+   "kind": "descriptive_only"
+  },
+  {
+   "endpoint": "BL-14",
+   "question": "mlkem768_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-14",
+   "question": "mlkem1024_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-14",
+   "question": "any_hybrid_supported",
+   "answer": "yes",
+   "kind": "descriptive_only"
+  },
+  {
+   "endpoint": "BL-14",
+   "question": "any_pq_pure_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-14",
+   "question": "tls12_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-14",
+   "question": "tls13_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-14",
+   "question": "browser_like_outcome",
+   "answer": "classical"
+  },
+  {
+   "endpoint": "BL-14",
+   "question": "classical_forced_by_hrr",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-14",
+   "question": "retry_behaviour",
+   "answer": "not_applicable"
+  },
+  {
+   "endpoint": "BL-15",
+   "question": "x25519mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-15",
+   "question": "secp256r1mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-15",
+   "question": "secp384r1mlkem1024_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-15",
+   "question": "mlkem768_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-15",
+   "question": "mlkem1024_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-15",
+   "question": "any_hybrid_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-15",
+   "question": "any_pq_pure_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-15",
+   "question": "tls12_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-15",
+   "question": "tls13_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-15",
+   "question": "browser_like_outcome",
+   "answer": "classical"
+  },
+  {
+   "endpoint": "BL-15",
+   "question": "classical_forced_by_hrr",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-15",
+   "question": "retry_behaviour",
+   "answer": "not_applicable"
+  },
+  {
+   "endpoint": "BL-16",
+   "question": "x25519mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-16",
+   "question": "secp256r1mlkem768_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-16",
+   "question": "secp384r1mlkem1024_supported",
+   "answer": "yes",
+   "kind": "descriptive_only"
+  },
+  {
+   "endpoint": "BL-16",
+   "question": "mlkem768_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-16",
+   "question": "mlkem1024_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-16",
+   "question": "any_hybrid_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-16",
+   "question": "any_pq_pure_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-16",
+   "question": "tls12_handshake_succeeds",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-16",
+   "question": "tls13_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-16",
+   "question": "retry_behaviour",
+   "answer": "not_applicable"
+  },
+  {
+   "endpoint": "BL-17",
+   "question": "x25519mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-17",
+   "question": "secp256r1mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-17",
+   "question": "secp384r1mlkem1024_supported",
+   "answer": "yes",
+   "kind": "descriptive_only"
+  },
+  {
+   "endpoint": "BL-17",
+   "question": "mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-17",
+   "question": "mlkem1024_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-17",
+   "question": "any_hybrid_supported",
+   "answer": "yes",
+   "kind": "descriptive_only"
+  },
+  {
+   "endpoint": "BL-17",
+   "question": "any_pq_pure_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-17",
+   "question": "tls12_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-17",
+   "question": "tls13_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-17",
+   "question": "browser_like_outcome",
+   "answer": "classical"
+  },
+  {
+   "endpoint": "BL-17",
+   "question": "classical_forced_by_hrr",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-17",
+   "question": "retry_behaviour",
+   "answer": "not_applicable"
+  },
+  {
+   "endpoint": "BL-18",
+   "question": "x25519mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-18",
+   "question": "secp256r1mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-18",
+   "question": "secp384r1mlkem1024_supported",
+   "answer": "yes",
+   "kind": "descriptive_only"
+  },
+  {
+   "endpoint": "BL-18",
+   "question": "mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-18",
+   "question": "mlkem1024_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-18",
+   "question": "any_hybrid_supported",
+   "answer": "yes",
+   "kind": "descriptive_only"
+  },
+  {
+   "endpoint": "BL-18",
+   "question": "any_pq_pure_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-18",
+   "question": "tls12_handshake_succeeds",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-18",
+   "question": "tls13_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-18",
+   "question": "browser_like_outcome",
+   "answer": "classical"
+  },
+  {
+   "endpoint": "BL-18",
+   "question": "classical_forced_by_hrr",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-18",
+   "question": "retry_behaviour",
+   "answer": "not_applicable"
+  },
+  {
+   "endpoint": "BL-19",
+   "question": "x25519mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-19",
+   "question": "secp256r1mlkem768_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-19",
+   "question": "secp384r1mlkem1024_supported",
+   "answer": "yes",
+   "kind": "descriptive_only"
+  },
+  {
+   "endpoint": "BL-19",
+   "question": "mlkem768_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-19",
+   "question": "mlkem1024_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-19",
+   "question": "any_hybrid_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-19",
+   "question": "any_pq_pure_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-19",
+   "question": "tls12_handshake_succeeds",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-19",
+   "question": "tls13_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-19",
+   "question": "browser_like_outcome",
+   "answer": "classical"
+  },
+  {
+   "endpoint": "BL-19",
+   "question": "classical_forced_by_hrr",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-19",
+   "question": "retry_behaviour",
+   "answer": "not_applicable"
+  },
+  {
+   "endpoint": "BL-20",
+   "question": "x25519mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-20",
+   "question": "secp256r1mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-20",
+   "question": "secp384r1mlkem1024_supported",
+   "answer": "yes",
+   "kind": "descriptive_only"
+  },
+  {
+   "endpoint": "BL-20",
+   "question": "mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-20",
+   "question": "mlkem1024_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-20",
+   "question": "any_hybrid_supported",
+   "answer": "yes",
+   "kind": "descriptive_only"
+  },
+  {
+   "endpoint": "BL-20",
+   "question": "any_pq_pure_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-20",
+   "question": "tls12_handshake_succeeds",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-20",
+   "question": "tls13_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-20",
+   "question": "browser_like_outcome",
+   "answer": "fail"
+  },
+  {
+   "endpoint": "BL-20",
+   "question": "classical_forced_by_hrr",
+   "answer": "not_applicable"
+  },
+  {
+   "endpoint": "BL-20",
+   "question": "retry_behaviour",
+   "answer": "not_applicable"
+  },
+  {
+   "endpoint": "BL-21",
+   "question": "x25519mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-21",
+   "question": "secp256r1mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-21",
+   "question": "secp384r1mlkem1024_supported",
+   "answer": "yes",
+   "kind": "descriptive_only"
+  },
+  {
+   "endpoint": "BL-21",
+   "question": "mlkem768_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-21",
+   "question": "mlkem1024_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-21",
+   "question": "any_hybrid_supported",
+   "answer": "yes",
+   "kind": "descriptive_only"
+  },
+  {
+   "endpoint": "BL-21",
+   "question": "any_pq_pure_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-21",
+   "question": "tls12_handshake_succeeds",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-21",
+   "question": "tls13_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-21",
+   "question": "browser_like_outcome",
+   "answer": "classical"
+  },
+  {
+   "endpoint": "BL-21",
+   "question": "classical_forced_by_hrr",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-21",
+   "question": "retry_behaviour",
+   "answer": "not_applicable"
+  },
+  {
+   "endpoint": "BL-22",
+   "question": "x25519mlkem768_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-22",
+   "question": "secp256r1mlkem768_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-22",
+   "question": "secp384r1mlkem1024_supported",
+   "answer": "yes",
+   "kind": "descriptive_only"
+  },
+  {
+   "endpoint": "BL-22",
+   "question": "mlkem768_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-22",
+   "question": "mlkem1024_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-22",
+   "question": "any_hybrid_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-22",
+   "question": "any_pq_pure_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-22",
+   "question": "tls12_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-22",
+   "question": "tls13_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-22",
+   "question": "browser_like_outcome",
+   "answer": "hybrid"
+  },
+  {
+   "endpoint": "BL-22",
+   "question": "classical_forced_by_hrr",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-22",
+   "question": "retry_behaviour",
+   "answer": "accepts_classical_share"
+  },
+  {
+   "endpoint": "BL-23",
+   "question": "x25519mlkem768_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-23",
+   "question": "secp256r1mlkem768_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-23",
+   "question": "secp384r1mlkem1024_supported",
+   "answer": "yes",
+   "kind": "descriptive_only"
+  },
+  {
+   "endpoint": "BL-23",
+   "question": "mlkem768_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-23",
+   "question": "mlkem1024_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-23",
+   "question": "any_hybrid_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-23",
+   "question": "any_pq_pure_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-23",
+   "question": "tls12_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-23",
+   "question": "tls13_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-23",
+   "question": "browser_like_outcome",
+   "answer": "hybrid"
+  },
+  {
+   "endpoint": "BL-23",
+   "question": "classical_forced_by_hrr",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-23",
+   "question": "retry_behaviour",
+   "answer": "retries_to_hybrid"
+  },
+  {
+   "endpoint": "BL-24",
+   "question": "x25519mlkem768_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-24",
+   "question": "secp256r1mlkem768_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-24",
+   "question": "secp384r1mlkem1024_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-24",
+   "question": "mlkem768_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-24",
+   "question": "mlkem1024_supported",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-24",
+   "question": "any_hybrid_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-24",
+   "question": "any_pq_pure_supported",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-24",
+   "question": "tls12_handshake_succeeds",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-24",
+   "question": "tls13_handshake_succeeds",
+   "answer": "yes"
+  },
+  {
+   "endpoint": "BL-24",
+   "question": "browser_like_outcome",
+   "answer": "hybrid"
+  },
+  {
+   "endpoint": "BL-24",
+   "question": "classical_forced_by_hrr",
+   "answer": "no"
+  },
+  {
+   "endpoint": "BL-24",
+   "question": "retry_behaviour",
+   "answer": "accepts_classical_share"
+  }
+ ]
+}

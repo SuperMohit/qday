@@ -93,7 +93,7 @@ The four `descriptive_only` answers agree with the ground truth, but rest on a H
 
 - **Answers file:** [`dataset-check/qday-answers-v2.json`](dataset-check/qday-answers-v2.json), SHA-256 `640181a434b07b5b1f4718c272a50fd9458e52f819adab46f26fcb4f7c3bc6c3`. To check it, run `make selfcheck TRUTH=v2 INPUT=<path to the file>` in the dataset repository.
 - **Mapping:** `tests/dataset/answers.py` turns a qday scan into those answers, and `tests/dataset/calibrate.py` checks it on CAL-01 to CAL-04. Calibration changed the mapping, not qday: the dataset's browser-like client offers only TLS 1.3 with X25519MLKEM768, X25519 and P-256, while qday's also offers TLS 1.2 and P-384. A server without TLS 1.3 now maps to `fail`, and a group the dataset's client doesn't offer maps to no answer.
-- **Not a blind result:** the mapping was fixed before the scored run, but it was written with the ground truth visible.
+- **Not a blind result:** the mapping was fixed before the scored run, but it was written with the ground truth visible. A [blind test on 24 new endpoints](dataset-check/blind/README.md) followed.
 - **Known error in the mapping:** it counts MLKEM512 towards `any_pq_pure_supported`, which the dataset defines as MLKEM768 or MLKEM1024. None of the 16 endpoints uses MLKEM512, so these results aren't affected.
 
 ## Limits
